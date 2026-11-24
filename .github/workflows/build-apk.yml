@@ -33,13 +33,11 @@ jobs:
       - name: Beri izin eksekusi Gradle
         run: chmod +x android/gradlew
 
-      - name: Cetak SHA-1 Debug
-        run: |
-          cd android
-          ./gradlew signingReport | grep -iE "sha1|sha-1" || true
-
       - name: Rakit file APK
         run: cd android && ./gradlew assembleDebug
+
+      - name: Cetak SHA-1 Debug
+        run: keytool -list -v -keystore ~/.config/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -i "SHA1:" || true
 
       - name: Unggah hasil APK
         uses: actions/upload-artifact@v4
