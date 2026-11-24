@@ -4,7 +4,7 @@ var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push.myasinrc.workers.dev";
 // 0. Menghubungkan aplikasi ke Firebase
 var firebaseConfig = {
   apiKey: "AIzaSyBVC_rP50T1RMhk_P5pEP_D5B0JIp7FHuY",
-  authDomain: "ngobrolyuk-82385.firebaseapp.com",
+  authDomain: "ngobrolyukk.web.app",
   databaseURL: "https://ngobrolyuk-82385-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "ngobrolyuk-82385",
   storageBucket: "ngobrolyuk-82385.firebasestorage.app",
