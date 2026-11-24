@@ -5,5 +5,12 @@
   "server": {
     "url": "https://ngobrolyukk.web.app",
     "cleartext": true
+  },
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": ["profile", "email"],
+      "serverClientId": "545703348184-sgo7lvq1a92379jueh1mefa7gp91loqk.apps.googleusercontent.com",
+      "forceCodeForRefreshToken": true
+    }
   }
 }

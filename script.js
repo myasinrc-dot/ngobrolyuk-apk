@@ -2567,7 +2567,7 @@ tombolHapusRuang.addEventListener("click", function() {
   tampilkanPesan();
 });
 
-// 11. Sistem Login Google, Email & Kata Sandi, Lupa Sandi, Verifikasi Email, & Klaim Nomor HP
+// 11. Sistem Login Google (Web Popup & Android Native), Email & Kata Sandi, Lupa Sandi, Verifikasi Email, & Klaim Nomor HP
 var halamanLogin = document.querySelector("#halaman-login");
 var tombolLoginGoogle = document.querySelector("#tombol-login-google");
 var inputEmail = document.querySelector("#input-email");
@@ -2607,15 +2607,38 @@ function cekEmailResmi(email) {
 tombolLoginGoogle.addEventListener("click", function() {
   pesanLogin.style.color = "#54656f";
   pesanLogin.textContent = "Membuka jendela masuk Google...";
-  var provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider)
-    .then(function() {
-      pesanLogin.textContent = "";
-    })
-    .catch(function(error) {
-      pesanLogin.style.color = "#c62828";
-      pesanLogin.textContent = "Gagal masuk dengan Google: " + error.message;
-    });
+
+  var isNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+  var GoogleAuthPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth;
+
+  if (isNative && GoogleAuthPlugin) {
+    GoogleAuthPlugin.signIn()
+      .then(function(googleUser) {
+        var idToken = googleUser && googleUser.authentication && googleUser.authentication.idToken;
+        if (!idToken) {
+          throw new Error("Token Google tidak ditemukan.");
+        }
+        var credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+        return auth.signInWithCredential(credential);
+      })
+      .then(function() {
+        pesanLogin.textContent = "";
+      })
+      .catch(function(error) {
+        pesanLogin.style.color = "#c62828";
+        pesanLogin.textContent = "Gagal masuk dengan Google: " + (error && error.message ? error.message : error);
+      });
+  } else {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider)
+      .then(function() {
+        pesanLogin.textContent = "";
+      })
+      .catch(function(error) {
+        pesanLogin.style.color = "#c62828";
+        pesanLogin.textContent = "Gagal masuk dengan Google: " + error.message;
+      });
+  }
 });
 
 tombolLoginEmail.addEventListener("click", function() {
@@ -3067,32 +3090,18 @@ auth.onAuthStateChanged(function(user) {
 
   var nativeTokenTerakhir = "";
 
-  function ambilNomorUserAktif() {
-    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.phoneNumber) {
-      return firebase.auth().currentUser.phoneNumber;
-    }
-    var teksBody = document.body ? document.body.innerText : "";
-    var cocok = teksBody.match(/Nomor:\s*(\+62\d+)/);
-    return cocok ? cocok[1] : "";
-  }
-
   function simpanTokenNativeKeDb(tokenStr) {
     if (!tokenStr) return;
     nativeTokenTerakhir = tokenStr;
-    var nomor = ambilNomorUserAktif();
-    if (!nomor) return;
+    if (!nomorHpSaya) return;
 
     var keyPerangkat = "native_" + tokenStr.slice(-18).replace(/[^a-zA-Z0-9]/g, "");
-    var urlSimpan = DB_URL + "/fcm_tokens/" + encodeURIComponent(nomor) + "/" + keyPerangkat + ".json";
-    fetch(urlSimpan, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        token: tokenStr,
-        platform: "android-native",
-        updatedAt: Date.now()
-      })
-    }).catch(function() {});
+    localStorage.setItem("ngobrolyuk_fcm_token_key", keyPerangkat);
+    database.ref("fcm_tokens/" + nomorHpSaya + "/" + keyPerangkat).set({
+      token: tokenStr,
+      platform: "android-native",
+      updatedAt: Date.now()
+    });
   }
 
   PushNotifications.addListener("registration", function(token) {
@@ -3104,7 +3113,7 @@ auth.onAuthStateChanged(function(user) {
   PushNotifications.addListener("pushNotificationActionPerformed", function(action) {
     var data = (action && action.notification && action.notification.data) ? action.notification.data : {};
     if (data.targetId) {
-      window.location.href = "/?buka_chat=" + encodeURIComponent(data.targetId) + "&tipe=" + encodeURIComponent(data.targetTipe || "pribadi");
+      bukaObrolanDariTarget(data.targetId, data.targetTipe || "pribadi");
     }
   });
 
@@ -3115,7 +3124,7 @@ auth.onAuthStateChanged(function(user) {
   }).catch(function() {});
 
   setInterval(function() {
-    if (nativeTokenTerakhir) {
+    if (nativeTokenTerakhir && nomorHpSaya) {
       simpanTokenNativeKeDb(nativeTokenTerakhir);
     }
   }, 10000);

@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "545703348184-gdjt29tn591fptgp6qvhttl8s17k6v05.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ngobrolyuk.app",
+            "certificate_hash": "5d202dd87d91821754d90fa7e50ff97e80c1f151"
+          }
+        },
+        {
           "client_id": "545703348184-sgo7lvq1a92379jueh1mefa7gp91loqk.apps.googleusercontent.com",
           "client_type": 3
         }
