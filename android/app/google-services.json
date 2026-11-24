@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "545703348184",
+    "firebase_url": "https://ngobrolyuk-82385-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "ngobrolyuk-82385",
+    "storage_bucket": "ngobrolyuk-82385.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:545703348184:android:15d1dec430e8565164d4ad",
+        "android_client_info": {
+          "package_name": "com.ngobrolyuk.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "545703348184-sgo7lvq1a92379jueh1mefa7gp91loqk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnkGFgfaMHf_52MRVP_vQiZTIwEj1t9yA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "545703348184-sgo7lvq1a92379jueh1mefa7gp91loqk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

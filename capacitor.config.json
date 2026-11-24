@@ -1,0 +1,9 @@
+{
+  "appId": "com.ngobrolyuk.app",
+  "appName": "NgobrolYuk",
+  "webDir": "www",
+  "server": {
+    "url": "https://ngobrolyukk.web.app",
+    "cleartext": true
+  }
+}

@@ -1,0 +1,3122 @@
+var FCM_VAPID_KEY = "BPS9ssXZdfxnbm2iO461Cf_EiNuxlFF368zcsoUuu5RoSegu7GPHHQW-oPQmR2qG_bFWBzQsTfPlNuPdpRPdniI";
+var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push.myasinrc.workers.dev";
+
+// 0. Menghubungkan aplikasi ke Firebase
+var firebaseConfig = {
+  apiKey: "AIzaSyBVC_rP50T1RMhk_P5pEP_D5B0JIp7FHuY",
+  authDomain: "ngobrolyuk-82385.firebaseapp.com",
+  databaseURL: "https://ngobrolyuk-82385-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ngobrolyuk-82385",
+  storageBucket: "ngobrolyuk-82385.firebasestorage.app",
+  messagingSenderId: "545703348184",
+  appId: "1:545703348184:web:c6e8caf5e4dca4bc64d4ad"
+};
+
+firebase.initializeApp(firebaseConfig);
+var database = firebase.database();
+var auth = firebase.auth();
+var messaging = null;
+
+try {
+  if (firebase.messaging && firebase.messaging.isSupported()) {
+    messaging = firebase.messaging();
+    messaging.onMessage(function() {
+      // Saat aplikasi sedang dibuka, notifikasi sudah ditangani secara real-time oleh database listener
+    });
+  }
+} catch (e) {}
+
+// 1. Variabel status akun, kontak saling simpan, blokir, grup, QR, foto 1x lihat, & notifikasi
+var nomorHpSaya = "";
+var kontakAktif = "";
+var tipeObrolanAktif = "pribadi";
+var daftarNomorKontak = [];
+var namaKontakLokal = {};
+var favoritKontakLokal = {};
+var statusDisimpanSaya = {};
+var statusDisimpanTeman = {};
+var listenerSimpanTeman = {};
+var daftarBlokirSaya = {};
+var diblokirOlehLawan = false;
+var refDiblokirLawan = null;
+var dataGrupSaya = {};
+var semuaProfil = {};
+var semuaStatus = {};
+var lawanMengetik = false;
+var timerMengetik = null;
+var refMengetikLawan = null;
+var pesanPerRuang = {};
+var listenerRuangAktif = {};
+var muatAwalRuang = {};
+var idPesanTerakhirNotif = {};
+
+var SATU_HARI_MS = 24 * 60 * 60 * 1000;
+var nadaDeringPilihan = localStorage.getItem("ngobrolyuk_nada_dering") || "tritone";
+var konteksAudio = null;
+var timerNotifMengambang = null;
+var targetNotifAktif = null;
+var streamKameraQr = null;
+var loopScanQrAktif = false;
+
+var avatarDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>";
+var avatarGrupDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23008069'><circle cx='9' cy='8' r='3.5'/><circle cx='16' cy='9' r='2.5'/><path d='M2 19c0-3.5 3.5-5 7-5s7 1.5 7 5'/><path d='M15 14.5c2.5 0 5 1 5 4.5'/></svg>";
+
+var domainEmailResmi = [
+  "gmail.com",
+  "googlemail.com",
+  "yahoo.com",
+  "yahoo.co.id",
+  "outlook.com",
+  "hotmail.com",
+  "icloud.com",
+  "live.com",
+  "ymail.com"
+];
+
+// Menangkap parameter tautan undangan grup (?grup=...) atau tautan kontak (?kontak=...)
+(function tangkapTautanAwal() {
+  var params = new URLSearchParams(window.location.search);
+  var kodeGrupUrl = params.get("grup");
+  var nomorKontakUrl = params.get("kontak");
+  var bukaChatUrl = params.get("buka_chat");
+  var tipeChatUrl = params.get("tipe");
+
+  if (kodeGrupUrl) {
+    localStorage.setItem("pending_grup_invite", kodeGrupUrl.trim());
+  }
+  if (nomorKontakUrl) {
+    localStorage.setItem("pending_kontak_invite", nomorKontakUrl.trim());
+  }
+  if (bukaChatUrl) {
+    localStorage.setItem("pending_buka_chat", JSON.stringify({ id: bukaChatUrl, tipe: tipeChatUrl || "pribadi" }));
+  }
+  if ((kodeGrupUrl || nomorKontakUrl || bukaChatUrl) && window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+})();
+
+// 2. Mengambil elemen dari HTML
+var popupIzinLangsung = document.querySelector("#popup-izin-langsung");
+var ketIzinLangsung = document.querySelector("#ket-izin-langsung");
+var tombolIzinLangsungYa = document.querySelector("#tombol-izin-langsung-ya");
+var tombolIzinLangsungNanti = document.querySelector("#tombol-izin-langsung-nanti");
+
+var notifMengambang = document.querySelector("#notifikasi-mengambang");
+var notifFoto = document.querySelector("#notif-foto");
+var notifJudul = document.querySelector("#notif-judul");
+var notifIsi = document.querySelector("#notif-isi");
+var notifTutup = document.querySelector("#notif-tutup");
+
+var bannerIzinNotifAwal = document.querySelector("#banner-izin-notif-awal");
+var tombolAktifkanNotifCepat = document.querySelector("#tombol-aktifkan-notif-cepat");
+
+var tombolBukaPengaturanNotif = document.querySelector("#tombol-buka-pengaturan-notif");
+var modalPengaturanNotif = document.querySelector("#modal-pengaturan-notif");
+var tombolTutupModalNotif = document.querySelector("#tombol-tutup-modal-notif");
+var statusIzinNotifTeks = document.querySelector("#status-izin-notif-teks");
+var tombolMintaIzinNotif = document.querySelector("#tombol-minta-izin-notif");
+var tombolTesNotifPopup = document.querySelector("#tombol-tes-notif-popup");
+var pilihNadaDering = document.querySelector("#pilih-nada-dering");
+var tombolTesNada = document.querySelector("#tombol-tes-nada");
+
+var tombolQrSaya = document.querySelector("#tombol-qr-saya");
+var modalQrSaya = document.querySelector("#modal-qr-saya");
+var tombolTutupModalQrSaya = document.querySelector("#tombol-tutup-modal-qr-saya");
+var qrSayaNama = document.querySelector("#qr-saya-nama");
+var qrSayaNomor = document.querySelector("#qr-saya-nomor");
+var wadahQrSaya = document.querySelector("#wadah-qr-saya");
+var inputLinkKontakSaya = document.querySelector("#input-link-kontak-saya");
+var tombolSalinLinkSaya = document.querySelector("#tombol-salin-link-saya");
+var statusSalinQrSaya = document.querySelector("#status-salin-qr-saya");
+
+var tombolScanQr = document.querySelector("#tombol-scan-qr");
+var modalScanQr = document.querySelector("#modal-scan-qr");
+var tombolTutupModalScan = document.querySelector("#tombol-tutup-modal-scan");
+var videoScannerQr = document.querySelector("#video-scanner-qr");
+var kanvasScannerQr = document.querySelector("#kanvas-scanner-qr");
+var tombolPilihGambarQr = document.querySelector("#tombol-pilih-gambar-qr");
+var inputGambarQr = document.querySelector("#input-gambar-qr");
+var statusScanQr = document.querySelector("#status-scan-qr");
+
+var tombolLihatProfilKontak = document.querySelector("#tombol-lihat-profil-kontak");
+var modalProfilTeman = document.querySelector("#modal-profil-teman");
+var tombolTutupModalProfilTeman = document.querySelector("#tombol-tutup-modal-profil-teman");
+var profilTemanFoto = document.querySelector("#profil-teman-foto");
+var profilTemanNama = document.querySelector("#profil-teman-nama");
+var profilTemanDeskripsi = document.querySelector("#profil-teman-deskripsi");
+var profilTemanNomor = document.querySelector("#profil-teman-nomor");
+var tombolSalinNomorTeman = document.querySelector("#tombol-salin-nomor-teman");
+var statusSalinNomorTeman = document.querySelector("#status-salin-nomor-teman");
+var wadahQrTeman = document.querySelector("#wadah-qr-teman");
+var tombolBagikanKontakTeman = document.querySelector("#tombol-bagikan-kontak-teman");
+var boxPilihTujuanBagikan = document.querySelector("#box-pilih-tujuan-bagikan");
+var daftarTujuanBagikan = document.querySelector("#daftar-tujuan-bagikan");
+
+var tombolBukaBlokir = document.querySelector("#tombol-buka-blokir");
+var modalBlokir = document.querySelector("#modal-blokir");
+var tombolTutupModalBlokir = document.querySelector("#tombol-tutup-modal-blokir");
+var wadahDaftarBlokir = document.querySelector("#daftar-kontak-diblokir");
+
+var tombolInfoGrup = document.querySelector("#tombol-info-grup");
+var tombolBlokirKontak = document.querySelector("#tombol-blokir-kontak");
+var modalInfoGrup = document.querySelector("#modal-info-grup");
+var tombolTutupModalGrup = document.querySelector("#tombol-tutup-modal-grup");
+var judulModalGrup = document.querySelector("#judul-modal-grup");
+var fotoProfilGrupModal = document.querySelector("#foto-profil-grup-modal");
+var inputFotoGrup = document.querySelector("#input-foto-grup");
+var tombolGantiFotoGrup = document.querySelector("#tombol-ganti-foto-grup");
+var inputEditNamaGrup = document.querySelector("#input-edit-nama-grup");
+var inputEditDeskripsiGrup = document.querySelector("#input-edit-deskripsi-grup");
+var tombolSimpanInfoGrup = document.querySelector("#tombol-simpan-info-grup");
+var statusInfoGrup = document.querySelector("#status-info-grup");
+var inputLinkGrup = document.querySelector("#input-link-grup");
+var tombolSalinLinkGrup = document.querySelector("#tombol-salin-link-grup");
+var statusSalinLink = document.querySelector("#status-salin-link");
+var inputTambahAnggotaGrup = document.querySelector("#input-tambah-anggota-grup");
+var tombolProsesTambahAnggota = document.querySelector("#tombol-proses-tambah-anggota");
+var labelJumlahAnggota = document.querySelector("#label-jumlah-anggota");
+var wadahDaftarAnggotaGrup = document.querySelector("#daftar-anggota-grup");
+var tombolKeluarGrup = document.querySelector("#tombol-keluar-grup");
+
+var bannerKontakAsing = document.querySelector("#banner-kontak-asing");
+var teksBannerKontak = document.querySelector("#teks-banner-kontak");
+var tombolAksiBannerAsing = document.querySelector("#tombol-aksi-banner-asing");
+var tombolBannerSimpan = document.querySelector("#tombol-banner-simpan");
+var tombolBannerBlokir = document.querySelector("#tombol-banner-blokir");
+var formSimpanCepat = document.querySelector("#form-simpan-cepat");
+var inputNamaSimpanCepat = document.querySelector("#input-nama-simpan-cepat");
+var tombolKonfirmasiSimpanCepat = document.querySelector("#tombol-konfirmasi-simpan-cepat");
+var tombolBatalSimpanCepat = document.querySelector("#tombol-batal-simpan-cepat");
+
+var judulKontak = document.querySelector("#ruang-obrolan h3");
+var subjudulNomor = document.querySelector("#subjudul-nomor");
+var fotoLawan = document.querySelector("#foto-lawan");
+var infoHeaderKlik = document.querySelector("#info-header-klik");
+var tombolKembali = document.querySelector("#tombol-kembali");
+var kotakPesan = document.querySelector("#isi-pesan");
+var inputPesan = document.querySelector("#input-pesan");
+var tombolHapus = document.querySelector("#tombol-hapus");
+var tombolHapusRuang = document.querySelector("#tombol-hapus-ruang");
+var tombolKirim = document.querySelector("#tombol-kirim");
+var inputFotoChat = document.querySelector("#input-foto-chat");
+var tombolPilihFoto = document.querySelector("#tombol-pilih-foto");
+
+var pratinjauFotoPenuh = document.querySelector("#pratinjau-foto-penuh");
+var judulPratinjauFoto = document.querySelector("#judul-pratinjau-foto");
+var tombolDownloadFoto = document.querySelector("#tombol-download-foto");
+var tombolTutupPratinjauFoto = document.querySelector("#tombol-tutup-pratinjau-foto");
+var gambarPenuh = document.querySelector("#gambar-penuh");
+
+var inputCari = document.querySelector("#daftar-chat > input");
+var inputNama = document.querySelector("#input-nama-profil");
+var inputDeskripsiProfil = document.querySelector("#input-deskripsi-profil");
+var tombolFilter = document.querySelectorAll("#baris-filter button");
+var inputKontakBaru = document.querySelector("#kontak-baru");
+var inputNamaKontakBaru = document.querySelector("#nama-kontak-baru");
+var tombolTambahKontak = document.querySelector("#tombol-tambah");
+var boxBuatGrup = document.querySelector("#box-buat-grup");
+var inputNamaGrupBaru = document.querySelector("#nama-grup-baru");
+var inputDeskripsiGrupBaru = document.querySelector("#deskripsi-grup-baru");
+var inputAnggotaGrupBaru = document.querySelector("#anggota-grup-baru");
+var tombolBuatGrup = document.querySelector("#tombol-buat-grup");
+var inputKodeGabungGrup = document.querySelector("#input-kode-gabung-grup");
+var tombolGabungKodeGrup = document.querySelector("#tombol-gabung-kode-grup");
+var wadahDaftarKontak = document.querySelector("#daftar-chat ul");
+
+// Fungsi pembantu untuk memperbesar foto profil & membuka foto sekali lihat dengan tombol Download
+function bukaPratinjauFoto(sumberFoto, judulTeks, modeFotoAsli, namaFileDownload) {
+  if (!sumberFoto) return;
+  judulPratinjauFoto.textContent = judulTeks || "Foto Profil";
+  gambarPenuh.src = sumberFoto;
+
+  if (modeFotoAsli) {
+    gambarPenuh.className = "mode-foto-asli";
+    tombolDownloadFoto.style.display = "inline-block";
+    tombolDownloadFoto.href = sumberFoto;
+    tombolDownloadFoto.download = namaFileDownload || ("NgobrolYuk-Asli-" + Date.now() + ".jpg");
+  } else {
+    gambarPenuh.className = "";
+    tombolDownloadFoto.style.display = "none";
+    tombolDownloadFoto.href = "#";
+  }
+
+  pratinjauFotoPenuh.style.display = "flex";
+}
+
+function tutupPratinjauFoto() {
+  pratinjauFotoPenuh.style.display = "none";
+  gambarPenuh.src = "";
+  tombolDownloadFoto.style.display = "none";
+  tombolDownloadFoto.href = "#";
+}
+
+if (tombolTutupPratinjauFoto) {
+  tombolTutupPratinjauFoto.addEventListener("click", function(e) {
+    e.stopPropagation();
+    tutupPratinjauFoto();
+  });
+}
+
+if (pratinjauFotoPenuh) {
+  pratinjauFotoPenuh.addEventListener("click", function(e) {
+    if (e.target === pratinjauFotoPenuh) {
+      tutupPratinjauFoto();
+    }
+  });
+}
+
+// 2A. Sistem Nada Dering Pilihan (7 Variasi), Pendaftaran Token FCM, & Izin Notifikasi Langsung
+function bukaKunciAudio() {
+  try {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!konteksAudio) {
+      konteksAudio = new AudioCtx();
+    }
+    if (konteksAudio.state === "suspended") {
+      konteksAudio.resume();
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("pointerdown", bukaKunciAudio);
+document.addEventListener("keydown", bukaKunciAudio);
+
+function simpanTokenFcmKeDatabase(token) {
+  if (!nomorHpSaya || !token) return;
+  var kunciToken = token.replace(/[.#$\[\]\/]/g, "_");
+  localStorage.setItem("ngobrolyuk_fcm_token_key", kunciToken);
+  database.ref("fcm_tokens/" + nomorHpSaya + "/" + kunciToken).set({
+    token: token,
+    updatedAt: Date.now()
+  });
+}
+
+function daftarkanTokenFcmPerangkat() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready.then(function(reg) {
+      if (reg.active && nomorHpSaya) {
+        reg.active.postMessage({ jenis: "set_nomor_sw", nomor: nomorHpSaya });
+      }
+      if (!nomorHpSaya || !messaging) return;
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      if (!FCM_VAPID_KEY || FCM_VAPID_KEY.indexOf("TEMPEL_") === 0) return;
+
+      messaging.getToken({
+        vapidKey: FCM_VAPID_KEY,
+        serviceWorkerRegistration: reg
+      }).then(function(currentToken) {
+        if (currentToken) {
+          simpanTokenFcmKeDatabase(currentToken);
+        }
+      }).catch(function() {});
+    });
+  }
+}
+
+document.addEventListener("visibilitychange", function() {
+  if (!document.hidden && nomorHpSaya) {
+    daftarkanTokenFcmPerangkat();
+  }
+});
+
+// Memunculkan popup izin notifikasi langsung saat aplikasi dibuka
+function inisialisasiIzinNotifikasiLangsung() {
+  if (!("Notification" in window)) return;
+  perbaruiStatusIzinNotif();
+
+  if (Notification.permission === "granted") {
+    if (popupIzinLangsung) popupIzinLangsung.style.display = "none";
+    daftarkanTokenFcmPerangkat();
+    return;
+  }
+
+  if (popupIzinLangsung) {
+    if (Notification.permission === "denied") {
+      ketIzinLangsung.innerHTML = "Izin notifikasi masih terblokir di browser. Ketuk ikon <b>Gembok / Setelan Situs</b> di bilah alamat lalu pilih <b>Izinkan Notifikasi</b>.";
+      tombolIzinLangsungYa.textContent = "Cek Ulang";
+    } else {
+      ketIzinLangsung.innerHTML = "Ketuk <b>Izinkan</b> agar pesan masuk langsung muncul di layar atas & layar kunci seperti WhatsApp.";
+      tombolIzinLangsungYa.textContent = "Izinkan";
+    }
+    popupIzinLangsung.style.display = "block";
+  }
+
+  if (Notification.permission === "default") {
+    try {
+      Notification.requestPermission().then(function() {
+        perbaruiStatusIzinNotif();
+        if (Notification.permission === "granted") {
+          if (popupIzinLangsung) popupIzinLangsung.style.display = "none";
+          daftarkanTokenFcmPerangkat();
+        }
+      }).catch(function() {});
+    } catch (e) {}
+  }
+}
+
+if (tombolIzinLangsungYa) {
+  tombolIzinLangsungYa.addEventListener("click", function() {
+    bukaKunciAudio();
+    if (!("Notification" in window)) {
+      popupIzinLangsung.style.display = "none";
+      return;
+    }
+    Notification.requestPermission().then(function() {
+      perbaruiStatusIzinNotif();
+      if (Notification.permission === "granted") {
+        popupIzinLangsung.style.display = "none";
+        daftarkanTokenFcmPerangkat();
+        tampilkanNotifSistemDanMengambang("NgobrolYuk", "Notifikasi FCM aktif! Siap masuk walau aplikasi ditutup.", "icon-192.png", kontakAktif || nomorHpSaya, "pribadi", true);
+      } else if (Notification.permission === "denied") {
+        ketIzinLangsung.innerHTML = "Izin ditolak browser. Buka <b>Setelan Situs</b> di browser Anda dan ubah Notifikasi menjadi <b>Izinkan</b>.";
+      }
+    });
+  });
+}
+
+if (tombolIzinLangsungNanti) {
+  tombolIzinLangsungNanti.addEventListener("click", function() {
+    if (popupIzinLangsung) popupIzinLangsung.style.display = "none";
+  });
+}
+
+inisialisasiIzinNotifikasiLangsung();
+
+if (tombolAktifkanNotifCepat) {
+  tombolAktifkanNotifCepat.addEventListener("click", function() {
+    bukaKunciAudio();
+    if ("Notification" in window) {
+      Notification.requestPermission().then(function() {
+        perbaruiStatusIzinNotif();
+        daftarkanTokenFcmPerangkat();
+      });
+    }
+  });
+}
+
+function putarNadaDering(jenisOverride) {
+  var jenis = jenisOverride || nadaDeringPilihan;
+  if (jenis === "hening") return;
+  try {
+    bukaKunciAudio();
+    if (!konteksAudio) return;
+
+    var sekarang = konteksAudio.currentTime;
+    var pola = {
+      tritone: { freq: [880, 1174.66], jeda: 0.16, durasi: 0.24, tipe: "sine" },
+      kristal: { freq: [1318.5, 1567.98, 2093], jeda: 0.12, durasi: 0.32, tipe: "sine" },
+      bubble: { freq: [523.25, 783.99, 1046.5], jeda: 0.09, durasi: 0.16, tipe: "triangle" },
+      marimba: { freq: [659.25, 880, 1174.66], jeda: 0.14, durasi: 0.22, tipe: "triangle" },
+      aurora: { freq: [587.33, 739.99, 880, 1174.66], jeda: 0.13, durasi: 0.35, tipe: "sine" },
+      pulse: { freq: [987.77, 987.77], jeda: 0.13, durasi: 0.15, tipe: "square" }
+    };
+
+    var dipilih = pola[jenis] || pola.tritone;
+    for (var i = 0; i < dipilih.freq.length; i++) {
+      var osc = konteksAudio.createOscillator();
+      var gain = konteksAudio.createGain();
+      osc.type = dipilih.tipe;
+      osc.frequency.setValueAtTime(dipilih.freq[i], sekarang + i * dipilih.jeda);
+
+      var puncakVolume = dipilih.tipe === "square" ? 0.12 : 0.24;
+      gain.gain.setValueAtTime(0.001, sekarang + i * dipilih.jeda);
+      gain.gain.exponentialRampToValueAtTime(puncakVolume, sekarang + i * dipilih.jeda + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, sekarang + i * dipilih.jeda + dipilih.durasi);
+
+      osc.connect(gain);
+      gain.connect(konteksAudio.destination);
+      osc.start(sekarang + i * dipilih.jeda);
+      osc.stop(sekarang + i * dipilih.jeda + dipilih.durasi + 0.02);
+    }
+  } catch (e) {}
+}
+
+function perbaruiStatusIzinNotif() {
+  if (!statusIzinNotifTeks) return;
+  if (!("Notification" in window)) {
+    statusIzinNotifTeks.textContent = "Browser ini mendukung notifikasi mengambang dalam aplikasi.";
+    if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "none";
+    return;
+  }
+  if (Notification.permission === "granted") {
+    statusIzinNotifTeks.style.color = "#008069";
+    statusIzinNotifTeks.textContent = "✅ Aktif! Jalur FCM siap mengirim pop-up ke layar atas & layar kunci.";
+    if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "none";
+    if (popupIzinLangsung) popupIzinLangsung.style.display = "none";
+  } else if (Notification.permission === "denied") {
+    statusIzinNotifTeks.style.color = "#c62828";
+    statusIzinNotifTeks.textContent = "⚠️ Diblokir browser. Buka Pengaturan Situs di browser lalu izinkan Notifikasi.";
+    if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "flex";
+  } else {
+    statusIzinNotifTeks.style.color = "#d97706";
+    statusIzinNotifTeks.textContent = "⏳ Belum diizinkan. Klik tombol 'Izinkan Notif Pop-up' di bawah.";
+    if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "flex";
+  }
+}
+
+if (pilihNadaDering) {
+  pilihNadaDering.value = nadaDeringPilihan;
+  pilihNadaDering.addEventListener("change", function() {
+    nadaDeringPilihan = this.value;
+    localStorage.setItem("ngobrolyuk_nada_dering", nadaDeringPilihan);
+    putarNadaDering(nadaDeringPilihan);
+  });
+}
+
+if (tombolTesNada) {
+  tombolTesNada.addEventListener("click", function() {
+    bukaKunciAudio();
+    putarNadaDering(pilihNadaDering.value);
+  });
+}
+
+if (tombolBukaPengaturanNotif) {
+  tombolBukaPengaturanNotif.addEventListener("click", function() {
+    perbaruiStatusIzinNotif();
+    modalPengaturanNotif.style.display = "flex";
+  });
+}
+
+if (tombolTutupModalNotif) {
+  tombolTutupModalNotif.addEventListener("click", function() {
+    modalPengaturanNotif.style.display = "none";
+  });
+}
+
+if (tombolMintaIzinNotif) {
+  tombolMintaIzinNotif.addEventListener("click", function() {
+    bukaKunciAudio();
+    if ("Notification" in window) {
+      Notification.requestPermission().then(function() {
+        perbaruiStatusIzinNotif();
+        daftarkanTokenFcmPerangkat();
+      });
+    }
+  });
+}
+
+if (tombolTesNotifPopup) {
+  tombolTesNotifPopup.addEventListener("click", function() {
+    bukaKunciAudio();
+    if ("Notification" in window && Notification.permission !== "granted") {
+      Notification.requestPermission().then(function() {
+        perbaruiStatusIzinNotif();
+        daftarkanTokenFcmPerangkat();
+        tampilkanNotifSistemDanMengambang("NgobrolYuk", "Contoh pop-up mengambang pesan masuk!", "icon-192.png", kontakAktif || nomorHpSaya, "pribadi", true);
+      });
+    } else {
+      tampilkanNotifSistemDanMengambang("NgobrolYuk", "Contoh pop-up mengambang pesan masuk!", "icon-192.png", kontakAktif || nomorHpSaya, "pribadi", true);
+    }
+  });
+}
+
+// Memunculkan Notifikasi Pop-up Sistem (Heads-up OS Banner + Balas Langsung) + Banner Mengambang
+function tampilkanNotifSistemDanMengambang(judul, isi, fotoSrc, targetId, targetTipe, paksaSistem) {
+  putarNadaDering();
+
+  notifJudul.textContent = judul;
+  notifIsi.textContent = isi;
+  notifFoto.src = fotoSrc || avatarDefault;
+  targetNotifAktif = { id: targetId, tipe: targetTipe };
+  notifMengambang.style.display = "flex";
+
+  clearTimeout(timerNotifMengambang);
+  timerNotifMengambang = setTimeout(function() {
+    notifMengambang.style.display = "none";
+  }, 5500);
+
+  if ("Notification" in window && Notification.permission === "granted" && (document.hidden || paksaSistem)) {
+    var namaSaya = inputNama.value.trim() || nomorHpSaya;
+    var opsiNotif = {
+      body: isi,
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: "ngobrolyuk-" + (targetId || "umum"),
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [250, 100, 250, 100, 250],
+      data: {
+        targetId: targetId,
+        targetTipe: targetTipe,
+        nomorPenerima: nomorHpSaya,
+        namaPenerima: namaSaya
+      },
+      actions: [
+        { action: "balas", type: "text", title: "Balas", placeholder: "Ketik balasan..." },
+        { action: "tandai_dibaca", title: "Tandai Dibaca" }
+      ]
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.ready.then(function(reg) {
+        reg.showNotification(judul, opsiNotif);
+      }).catch(function() {
+        new Notification(judul, { body: isi, icon: "icon-192.png" });
+      });
+    } else {
+      new Notification(judul, { body: isi, icon: "icon-192.png" });
+    }
+  }
+}
+
+function kirimAntreanNotifKePenerima(nomorTujuan, judul, isi, targetId, targetTipe) {
+  if (!nomorTujuan || nomorTujuan === nomorHpSaya) return;
+  if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.indexOf("NAMA-SUBDOMAIN-ANDA") !== -1) return;
+
+  var namaPenerima = ambilNamaTampil(nomorTujuan);
+  fetch(CLOUDFLARE_WORKER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      nomorTujuan: nomorTujuan,
+      judul: judul,
+      isi: isi,
+      targetId: targetId,
+      targetTipe: targetTipe,
+      namaPenerima: namaPenerima
+    })
+  }).catch(function() {});
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", function(event) {
+    var data = event.data || {};
+    if (data.jenis === "klik_notifikasi" && data.targetId) {
+      if (data.aksi === "tandai_dibaca") {
+        tandaiSudahDibaca(data.targetId, data.targetTipe);
+        if (data.targetTipe === "pribadi") {
+          tandaiPesanTerbacaDiServer(data.targetId);
+        }
+        renderDaftarKontak();
+      } else {
+        bukaObrolanDariTarget(data.targetId, data.targetTipe);
+      }
+    }
+  });
+}
+
+function bukaObrolanDariTarget(targetId, targetTipe) {
+  if (!targetId) return;
+  kontakAktif = targetId;
+  tipeObrolanAktif = targetTipe || "pribadi";
+  tandaiSudahDibaca(targetId, tipeObrolanAktif);
+  if (tipeObrolanAktif === "pribadi") {
+    tandaiPesanTerbacaDiServer(targetId);
+    pantauMengetikLawan(targetId);
+    pantauStatusDiblokirLawan(targetId);
+  } else {
+    pantauMengetikLawan("");
+    pantauStatusDiblokirLawan("");
+  }
+  document.body.classList.add("mode-chat-hp");
+  perbaruiHeaderObrolan();
+  perbaruiBannerKontakAsing();
+  tampilkanPesan();
+  renderDaftarKontak();
+}
+
+if (notifMengambang) {
+  notifMengambang.addEventListener("click", function() {
+    notifMengambang.style.display = "none";
+    if (targetNotifAktif) {
+      bukaObrolanDariTarget(targetNotifAktif.id, targetNotifAktif.tipe);
+    }
+  });
+}
+
+if (notifTutup) {
+  notifTutup.addEventListener("click", function(event) {
+    event.stopPropagation();
+    notifMengambang.style.display = "none";
+  });
+}
+
+// Menyamakan format nomor HP Indonesia (+628..., 628..., atau 08... -> +628...)
+function rapikanNomorHp(nomorMentah) {
+  var teks = (nomorMentah || "").trim();
+  if (teks.indexOf("kontak=") !== -1) {
+    try {
+      teks = decodeURIComponent(teks.split("kontak=")[1].split("&")[0]);
+    } catch (e) {
+      teks = teks.split("kontak=")[1].split("&")[0];
+    }
+  }
+  var bersih = teks.replace(/[\s\-().]/g, "");
+  if (bersih === "") {
+    return "";
+  }
+  if (bersih.indexOf("+6208") === 0) {
+    bersih = "+628" + bersih.substring(5);
+  } else if (bersih.indexOf("6208") === 0) {
+    bersih = "+628" + bersih.substring(4);
+  } else if (bersih.indexOf("08") === 0) {
+    bersih = "+628" + bersih.substring(2);
+  } else if (bersih.indexOf("628") === 0) {
+    bersih = "+628" + bersih.substring(3);
+  } else if (bersih.indexOf("8") === 0) {
+    bersih = "+628" + bersih.substring(1);
+  }
+  return bersih;
+}
+
+function validasiNomorIndonesia(nomorRapi) {
+  return /^\+628[1-9][0-9]{7,11}$/.test(nomorRapi);
+}
+
+function buatIdRuang(nomor1, nomor2) {
+  var urutan = [nomor1, nomor2].sort();
+  return urutan[0] + "_" + urutan[1];
+}
+
+function ambilIdRuangAktif() {
+  if (kontakAktif === "") return "";
+  if (tipeObrolanAktif === "grup") return kontakAktif;
+  return buatIdRuang(nomorHpSaya, kontakAktif);
+}
+
+function ambilRiwayatTampil(idRuang) {
+  var semua = pesanPerRuang[idRuang] || [];
+  var batasHapus = Number(localStorage.getItem("hapusChat_" + nomorHpSaya + "_" + idRuang) || 0);
+  var pesanDihapus = JSON.parse(localStorage.getItem("hapusPesanSatuan_" + nomorHpSaya + "_" + idRuang) || "{}");
+  var hasil = [];
+  for (var i = 0; i < semua.length; i++) {
+    var waktuPesan = semua[i].timestamp || 0;
+    var idPesan = semua[i].idPesan || "";
+    if (waktuPesan > batasHapus && !pesanDihapus[idPesan]) {
+      hasil.push(semua[i]);
+    }
+  }
+  return hasil;
+}
+
+function sedangMembukaChat(idTarget) {
+  if (kontakAktif !== idTarget || idTarget === "") {
+    return false;
+  }
+  if (window.innerWidth <= 768) {
+    return document.body.classList.contains("mode-chat-hp");
+  }
+  return true;
+}
+
+function tandaiSudahDibaca(idTarget, tipe) {
+  if (!nomorHpSaya || !idTarget) {
+    return;
+  }
+  var idRuang = (tipe === "grup") ? idTarget : buatIdRuang(nomorHpSaya, idTarget);
+  localStorage.setItem("terakhirDibaca_" + nomorHpSaya + "_" + idRuang, Date.now());
+}
+
+function tandaiPesanTerbacaDiServer(nomorLawan) {
+  if (!nomorHpSaya || !nomorLawan || tipeObrolanAktif === "grup") {
+    return;
+  }
+  var idRuang = buatIdRuang(nomorHpSaya, nomorLawan);
+  var daftar = pesanPerRuang[idRuang] || [];
+  for (var i = 0; i < daftar.length; i++) {
+    if (daftar[i].pengirimNomor !== nomorHpSaya && !daftar[i].dibaca && daftar[i].idPesan) {
+      database.ref("chat_pribadi/" + idRuang + "/" + daftar[i].idPesan).update({
+        dibaca: true
+      });
+    }
+  }
+}
+
+function hitungBelumDibaca(idRuang) {
+  var riwayat = ambilRiwayatTampil(idRuang);
+  var terakhirDibaca = Number(localStorage.getItem("terakhirDibaca_" + nomorHpSaya + "_" + idRuang) || 0);
+  var jumlah = 0;
+  for (var i = 0; i < riwayat.length; i++) {
+    var waktuPesan = riwayat[i].timestamp || 0;
+    if (riwayat[i].pengirimNomor !== nomorHpSaya && waktuPesan > terakhirDibaca) {
+      jumlah++;
+    }
+  }
+  return jumlah;
+}
+
+function ambilNamaTampil(nomor) {
+  if (namaKontakLokal[nomor]) {
+    return namaKontakLokal[nomor];
+  }
+  if (semuaProfil[nomor] && semuaProfil[nomor].nama) {
+    return semuaProfil[nomor].nama;
+  }
+  return nomor;
+}
+
+function ambilFotoTampil(nomor) {
+  if (semuaProfil[nomor] && semuaProfil[nomor].foto) {
+    return semuaProfil[nomor].foto;
+  }
+  return avatarDefault;
+}
+
+function ambilFotoGrupTampil(infoGrup) {
+  if (infoGrup && infoGrup.foto) {
+    return infoGrup.foto;
+  }
+  return avatarGrupDefault;
+}
+
+function apakahSalingSimpan(nomorTeman) {
+  var terdaftar = !!semuaProfil[nomorTeman];
+  var sayaSimpan = !!statusDisimpanSaya[nomorTeman];
+  var temanSimpan = !!statusDisimpanTeman[nomorTeman];
+  return terdaftar && sayaSimpan && temanSimpan;
+}
+
+// 2B. Fitur QR Code (Kartu QRIS Profil Saya, QR Profil Teman, & Scanner QR Kamera/Galeri)
+function gambarQrKeElemen(wadah, teksUrl, ukuran) {
+  if (!wadah) return;
+  wadah.innerHTML = "";
+  if (typeof QRCode !== "undefined") {
+    new QRCode(wadah, {
+      text: teksUrl,
+      width: ukuran || 180,
+      height: ukuran || 180,
+      colorDark: "#111b21",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } else {
+    wadah.innerHTML = "<small>" + teksUrl + "</small>";
+  }
+}
+
+function buatLinkKontakDariNomor(nomor) {
+  return window.location.origin + "/?kontak=" + encodeURIComponent(nomor);
+}
+
+if (tombolQrSaya) {
+  tombolQrSaya.addEventListener("click", function() {
+    if (!nomorHpSaya) return;
+    var namaSaya = (semuaProfil[nomorHpSaya] && semuaProfil[nomorHpSaya].nama) || inputNama.value.trim() || nomorHpSaya;
+    var linkSaya = buatLinkKontakDariNomor(nomorHpSaya);
+    qrSayaNama.textContent = namaSaya;
+    qrSayaNomor.textContent = nomorHpSaya;
+    inputLinkKontakSaya.value = linkSaya;
+    statusSalinQrSaya.textContent = "";
+    gambarQrKeElemen(wadahQrSaya, linkSaya, 190);
+    modalQrSaya.style.display = "flex";
+  });
+}
+
+if (tombolTutupModalQrSaya) {
+  tombolTutupModalQrSaya.addEventListener("click", function() {
+    modalQrSaya.style.display = "none";
+  });
+}
+
+if (tombolSalinLinkSaya) {
+  tombolSalinLinkSaya.addEventListener("click", function() {
+    inputLinkKontakSaya.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inputLinkKontakSaya.value).then(function() {
+        statusSalinQrSaya.textContent = "Tautan kontak Anda berhasil disalin!";
+      });
+    } else {
+      document.execCommand("copy");
+      statusSalinQrSaya.textContent = "Tautan kontak Anda berhasil disalin!";
+    }
+  });
+}
+
+function hentikanKameraQr() {
+  loopScanQrAktif = false;
+  if (streamKameraQr) {
+    var tracks = streamKameraQr.getTracks();
+    for (var i = 0; i < tracks.length; i++) {
+      tracks[i].stop();
+    }
+    streamKameraQr = null;
+  }
+  if (videoScannerQr) {
+    videoScannerQr.srcObject = null;
+  }
+}
+
+function prosesHasilScanQr(teksHasil) {
+  if (!teksHasil) return;
+  if (teksHasil.indexOf("grup=") !== -1) {
+    hentikanKameraQr();
+    modalScanQr.style.display = "none";
+    prosesGabungGrupDariUndangan(teksHasil);
+    return;
+  }
+
+  var nomorHasil = rapikanNomorHp(teksHasil);
+  if (validasiNomorIndonesia(nomorHasil)) {
+    hentikanKameraQr();
+    modalScanQr.style.display = "none";
+    if (nomorHasil === nomorHpSaya) {
+      alert("Ini adalah kode QR nomor HP Anda sendiri.");
+      return;
+    }
+    simpanDanBukaKontakDariTautan(nomorHasil);
+  } else {
+    statusScanQr.style.color = "#c62828";
+    statusScanQr.textContent = "QR terbaca, tetapi bukan kode kontak NgobrolYuk yang valid.";
+  }
+}
+
+function mulaiLoopPemindaianKamera() {
+  if (!loopScanQrAktif || !videoScannerQr || !kanvasScannerQr) return;
+  if (videoScannerQr.readyState === videoScannerQr.HAVE_ENOUGH_DATA) {
+    kanvasScannerQr.width = videoScannerQr.videoWidth;
+    kanvasScannerQr.height = videoScannerQr.videoHeight;
+    var ctx = kanvasScannerQr.getContext("2d");
+    ctx.drawImage(videoScannerQr, 0, 0, kanvasScannerQr.width, kanvasScannerQr.height);
+    if (typeof jsQR !== "undefined") {
+      var imgData = ctx.getImageData(0, 0, kanvasScannerQr.width, kanvasScannerQr.height);
+      var kode = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
+      if (kode && kode.data) {
+        prosesHasilScanQr(kode.data);
+        return;
+      }
+    }
+  }
+  requestAnimationFrame(mulaiLoopPemindaianKamera);
+}
+
+if (tombolScanQr) {
+  tombolScanQr.addEventListener("click", function() {
+    statusScanQr.style.color = "#008069";
+    statusScanQr.textContent = "Membuka kamera...";
+    modalScanQr.style.display = "flex";
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function(stream) {
+          streamKameraQr = stream;
+          videoScannerQr.srcObject = stream;
+          videoScannerQr.play();
+          loopScanQrAktif = true;
+          statusScanQr.textContent = "Arahkan kamera ke barcode QR teman...";
+          requestAnimationFrame(mulaiLoopPemindaianKamera);
+        })
+        .catch(function() {
+          statusScanQr.style.color = "#d97706";
+          statusScanQr.textContent = "Kamera tidak tersedia/ditolak. Gunakan tombol 'Pilih Gambar QR dari Galeri' di bawah.";
+        });
+    } else {
+      statusScanQr.textContent = "Gunakan tombol 'Pilih Gambar QR dari Galeri' di bawah.";
+    }
+  });
+}
+
+if (tombolTutupModalScan) {
+  tombolTutupModalScan.addEventListener("click", function() {
+    hentikanKameraQr();
+    modalScanQr.style.display = "none";
+  });
+}
+
+if (tombolPilihGambarQr) {
+  tombolPilihGambarQr.addEventListener("click", function() {
+    inputGambarQr.click();
+  });
+}
+
+if (inputGambarQr) {
+  inputGambarQr.addEventListener("change", function() {
+    var file = this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        var ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        if (typeof jsQR !== "undefined") {
+          var imageData = ctx.getImageData(0, 0, c.width, c.height);
+          var hasil = jsQR(imageData.data, imageData.width, imageData.height);
+          if (hasil && hasil.data) {
+            prosesHasilScanQr(hasil.data);
+          } else {
+            statusScanQr.style.color = "#c62828";
+            statusScanQr.textContent = "Barcode QR tidak terdeteksi pada gambar tersebut.";
+          }
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    this.value = "";
+  });
+}
+
+function simpanDanBukaKontakDariTautan(nomorTarget) {
+  if (!nomorHpSaya || !nomorTarget || nomorTarget === nomorHpSaya) return;
+  if (daftarBlokirSaya[nomorTarget]) {
+    alert("Nomor ini ada di daftar blokir Anda. Buka blokir terlebih dahulu di menu Diblokir.");
+    return;
+  }
+
+  if (!statusDisimpanSaya[nomorTarget]) {
+    var namaDefault = (semuaProfil[nomorTarget] && semuaProfil[nomorTarget].nama) || "";
+    var namaInput = prompt("Simpan kontak " + nomorTarget + " ke daftar kontak Anda?\nMasukkan nama kontak:", namaDefault);
+    if (namaInput !== null) {
+      var dataSimpan = { nomor: nomorTarget, disimpan: true };
+      if (namaInput.trim() !== "") {
+        dataSimpan.namaSimpanan = namaInput.trim();
+        namaKontakLokal[nomorTarget] = namaInput.trim();
+      }
+      statusDisimpanSaya[nomorTarget] = true;
+      database.ref("kontak_user/" + nomorHpSaya + "/" + nomorTarget).update(dataSimpan);
+    }
+  }
+
+  if (daftarNomorKontak.indexOf(nomorTarget) === -1) {
+    daftarNomorKontak.push(nomorTarget);
+  }
+  dengarkanRuangChat(nomorTarget);
+  pantauSimpanBalikTeman(nomorTarget);
+  bukaObrolanDariTarget(nomorTarget, "pribadi");
+}
+
+// 2C. Modal Lihat Profil Kontak Teman (Klik Foto Profil Membesar) & Bagikan Kontak
+function bukaModalProfilTeman(nomorTarget) {
+  if (!nomorTarget) return;
+  var profil = semuaProfil[nomorTarget] || {};
+  var namaTampil = ambilNamaTampil(nomorTarget);
+  var fotoTampil = ambilFotoTampil(nomorTarget);
+  var deskripsi = profil.deskripsi || "Ada di NgobrolYuk";
+
+  profilTemanFoto.src = fotoTampil;
+  profilTemanNama.textContent = namaTampil;
+  profilTemanDeskripsi.textContent = deskripsi;
+  profilTemanNomor.value = nomorTarget;
+  statusSalinNomorTeman.textContent = "";
+  boxPilihTujuanBagikan.style.display = "none";
+
+  gambarQrKeElemen(wadahQrTeman, buatLinkKontakDariNomor(nomorTarget), 160);
+  modalProfilTeman.style.display = "flex";
+}
+
+if (profilTemanFoto) {
+  profilTemanFoto.addEventListener("click", function() {
+    bukaPratinjauFoto(this.src, "Foto Profil • " + profilTemanNama.textContent, false, "");
+  });
+}
+
+if (tombolLihatProfilKontak) {
+  tombolLihatProfilKontak.addEventListener("click", function() {
+    if (tipeObrolanAktif === "pribadi" && kontakAktif) {
+      bukaModalProfilTeman(kontakAktif);
+    }
+  });
+}
+
+if (infoHeaderKlik) {
+  infoHeaderKlik.addEventListener("click", function() {
+    if (!kontakAktif) return;
+    if (tipeObrolanAktif === "pribadi") {
+      bukaModalProfilTeman(kontakAktif);
+    } else if (tipeObrolanAktif === "grup") {
+      renderModalInfoGrup();
+      modalInfoGrup.style.display = "flex";
+    }
+  });
+}
+
+if (fotoLawan) {
+  fotoLawan.addEventListener("click", function() {
+    if (!kontakAktif) return;
+    bukaPratinjauFoto(this.src, "Foto Profil • " + judulKontak.textContent, false, "");
+  });
+}
+
+if (tombolTutupModalProfilTeman) {
+  tombolTutupModalProfilTeman.addEventListener("click", function() {
+    modalProfilTeman.style.display = "none";
+  });
+}
+
+if (tombolSalinNomorTeman) {
+  tombolSalinNomorTeman.addEventListener("click", function() {
+    profilTemanNomor.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(profilTemanNomor.value).then(function() {
+        statusSalinNomorTeman.textContent = "Nomor HP berhasil disalin!";
+      });
+    } else {
+      document.execCommand("copy");
+      statusSalinNomorTeman.textContent = "Nomor HP berhasil disalin!";
+    }
+  });
+}
+
+if (tombolBagikanKontakTeman) {
+  tombolBagikanKontakTeman.addEventListener("click", function() {
+    var nomorDibagikan = profilTemanNomor.value;
+    var namaDibagikan = profilTemanNama.textContent;
+    if (!nomorDibagikan) return;
+
+    daftarTujuanBagikan.innerHTML = "";
+    var daftarTujuan = [];
+
+    for (var i = 0; i < daftarNomorKontak.length; i++) {
+      var no = daftarNomorKontak[i];
+      if (!daftarBlokirSaya[no] && no !== nomorDibagikan) {
+        daftarTujuan.push({ id: no, tipe: "pribadi", nama: ambilNamaTampil(no), sub: no });
+      }
+    }
+
+    var idGrupList = Object.keys(dataGrupSaya);
+    for (var g = 0; g < idGrupList.length; g++) {
+      var idG = idGrupList[g];
+      daftarTujuan.push({ id: idG, tipe: "grup", nama: dataGrupSaya[idG].nama || "Grup", sub: "Grup NgobrolYuk" });
+    }
+
+    if (daftarTujuan.length === 0) {
+      daftarTujuanBagikan.innerHTML = "<li class='item-modal-list'><small>Belum ada obrolan tujuan lain.</small></li>";
+    } else {
+      for (var k = 0; k < daftarTujuan.length; k++) {
+        var tujuan = daftarTujuan[k];
+        var li = document.createElement("li");
+        li.className = "item-modal-list";
+        li.innerHTML = "<div><strong>" + tujuan.nama + "</strong><small>" + tujuan.sub + "</small></div>";
+
+        var btnKirimKontak = document.createElement("button");
+        btnKirimKontak.type = "button";
+        btnKirimKontak.textContent = "Kirim";
+        (function(targetTujuan) {
+          btnKirimKontak.addEventListener("click", function() {
+            kirimKartuKontakKeObrolan(targetTujuan.id, targetTujuan.tipe, nomorDibagikan, namaDibagikan);
+            modalProfilTeman.style.display = "none";
+            bukaObrolanDariTarget(targetTujuan.id, targetTujuan.tipe);
+          });
+        })(tujuan);
+
+        li.appendChild(btnKirimKontak);
+        daftarTujuanBagikan.appendChild(li);
+      }
+    }
+
+    boxPilihTujuanBagikan.style.display = "flex";
+  });
+}
+
+function kirimKartuKontakKeObrolan(targetId, targetTipe, nomorKontak, namaKontak) {
+  if (!nomorHpSaya || !targetId || !nomorKontak) return;
+  var namaSaya = inputNama.value.trim() || nomorHpSaya;
+  var waktuSekarang = ambilJamSekarang();
+  var teksKartu = "📇 Kontak: " + namaKontak + " (" + nomorKontak + ")";
+  var payload = {
+    pengirimNomor: nomorHpSaya,
+    pengirimNama: namaSaya,
+    teks: teksKartu,
+    kartuKontak: {
+      nomor: nomorKontak,
+      nama: namaKontak
+    },
+    waktu: waktuSekarang,
+    timestamp: Date.now()
+  };
+
+  if (targetTipe === "grup") {
+    database.ref("chat_grup/" + targetId).push(payload);
+    var infoG = dataGrupSaya[targetId] || {};
+    var anggotaG = infoG.anggota ? Object.keys(infoG.anggota) : [];
+    for (var i = 0; i < anggotaG.length; i++) {
+      kirimAntreanNotifKePenerima(anggotaG[i], infoG.nama || "Grup NgobrolYuk", namaSaya + ": " + teksKartu, targetId, "grup");
+    }
+  } else {
+    var idRuang = buatIdRuang(nomorHpSaya, targetId);
+    payload.dibaca = false;
+    database.ref("kontak_user/" + nomorHpSaya + "/" + targetId).update({ nomor: targetId });
+    database.ref("kontak_user/" + targetId + "/" + nomorHpSaya).update({ nomor: nomorHpSaya });
+    database.ref("chat_pribadi/" + idRuang).push(payload);
+    kirimAntreanNotifKePenerima(targetId, namaSaya, teksKartu, nomorHpSaya, "pribadi");
+  }
+}
+
+// 3. Memperbarui header ruang obrolan & banner dialog kontak belum disimpan / diblokir
+function formatWaktuTerakhir(ts) {
+  if (!ts) return "";
+  var d = new Date(ts);
+  var jam = d.getHours();
+  var menit = d.getMinutes();
+  if (jam < 10) jam = "0" + jam;
+  if (menit < 10) menit = "0" + menit;
+
+  var sekarang = new Date();
+  if (d.toDateString() === sekarang.toDateString()) {
+    return "Terakhir dilihat pukul " + jam + "." + menit;
+  }
+  var tgl = d.getDate();
+  var bln = d.getMonth() + 1;
+  if (tgl < 10) tgl = "0" + tgl;
+  if (bln < 10) bln = "0" + bln;
+  return "Terakhir dilihat " + tgl + "/" + bln + " pukul " + jam + "." + menit;
+}
+
+function perbaruiHeaderObrolan() {
+  if (kontakAktif === "") {
+    judulKontak.textContent = "Pilih Kontak";
+    subjudulNomor.textContent = "Tambah kontak lalu pilih untuk mulai chat";
+    subjudulNomor.className = "";
+    fotoLawan.src = avatarDefault;
+    tombolLihatProfilKontak.style.display = "none";
+    tombolInfoGrup.style.display = "none";
+    tombolBlokirKontak.style.display = "none";
+    return;
+  }
+
+  if (tipeObrolanAktif === "grup") {
+    tombolLihatProfilKontak.style.display = "none";
+    tombolInfoGrup.style.display = "inline-block";
+    tombolBlokirKontak.style.display = "none";
+    var infoGrup = dataGrupSaya[kontakAktif] || {};
+    judulKontak.textContent = infoGrup.nama || "Grup NgobrolYuk";
+    fotoLawan.src = ambilFotoGrupTampil(infoGrup);
+    var daftarAnggota = infoGrup.anggota ? Object.keys(infoGrup.anggota) : [];
+    var teksSubGrup = daftarAnggota.length + " anggota";
+    if (infoGrup.deskripsi) {
+      teksSubGrup += " • " + infoGrup.deskripsi;
+    }
+    subjudulNomor.textContent = teksSubGrup;
+    subjudulNomor.className = "";
+    return;
+  }
+
+  tombolLihatProfilKontak.style.display = "inline-block";
+  tombolInfoGrup.style.display = "none";
+  tombolBlokirKontak.style.display = "inline-block";
+  tombolBlokirKontak.textContent = daftarBlokirSaya[kontakAktif] ? "Unblock" : "Blokir";
+
+  var namaLawan = ambilNamaTampil(kontakAktif);
+  judulKontak.textContent = namaLawan;
+  fotoLawan.src = ambilFotoTampil(kontakAktif);
+
+  if (daftarBlokirSaya[kontakAktif]) {
+    subjudulNomor.textContent = kontakAktif + " • Diblokir";
+    subjudulNomor.className = "";
+    return;
+  }
+
+  if (lawanMengetik) {
+    subjudulNomor.textContent = "Sedang mengetik...";
+    subjudulNomor.className = "status-online";
+    return;
+  }
+
+  var statusLawan = semuaStatus[kontakAktif];
+  if (statusLawan && statusLawan.online) {
+    subjudulNomor.textContent = "Online";
+    subjudulNomor.className = "status-online";
+  } else if (statusLawan && statusLawan.terakhir) {
+    subjudulNomor.textContent = formatWaktuTerakhir(statusLawan.terakhir);
+    subjudulNomor.className = "";
+  } else {
+    var bioLawan = (semuaProfil[kontakAktif] && semuaProfil[kontakAktif].deskripsi) ? semuaProfil[kontakAktif].deskripsi : (apakahSalingSimpan(kontakAktif) ? "Saling simpan kontak" : "Ketuk untuk lihat profil");
+    subjudulNomor.textContent = (namaLawan !== kontakAktif) ? (kontakAktif + " • " + bioLawan) : bioLawan;
+    subjudulNomor.className = "";
+  }
+}
+
+function perbaruiBannerKontakAsing() {
+  if (!bannerKontakAsing) return;
+  if (kontakAktif === "" || tipeObrolanAktif === "grup") {
+    bannerKontakAsing.style.display = "none";
+    return;
+  }
+
+  if (daftarBlokirSaya[kontakAktif]) {
+    bannerKontakAsing.style.display = "flex";
+    teksBannerKontak.innerHTML = "Anda telah memblokir <strong>" + kontakAktif + "</strong>. Buka blokir untuk kembali mengirim atau menerima pesan.";
+    tombolAksiBannerAsing.style.display = "flex";
+    tombolBannerSimpan.style.display = "none";
+    tombolBannerBlokir.textContent = "Unblock Kontak Ini";
+    tombolBannerBlokir.className = "";
+    formSimpanCepat.style.display = "none";
+    return;
+  }
+
+  if (!statusDisimpanSaya[kontakAktif]) {
+    bannerKontakAsing.style.display = "flex";
+    var infoTemanSimpan = statusDisimpanTeman[kontakAktif] ? " (Teman ini sudah menyimpan nomor Anda)" : "";
+    teksBannerKontak.innerHTML = "Nomor <strong>" + kontakAktif + "</strong> belum ada di daftar kontak Anda" + infoTemanSimpan + ". Simpan nomor ini atau blokir?";
+    tombolAksiBannerAsing.style.display = "flex";
+    tombolBannerSimpan.style.display = "inline-block";
+    tombolBannerBlokir.textContent = "Blokir";
+    tombolBannerBlokir.className = "tombol-bahaya";
+    formSimpanCepat.style.display = "none";
+  } else {
+    bannerKontakAsing.style.display = "none";
+  }
+}
+
+if (tombolBannerSimpan) {
+  tombolBannerSimpan.addEventListener("click", function() {
+    tombolAksiBannerAsing.style.display = "none";
+    formSimpanCepat.style.display = "flex";
+    var namaDefault = (semuaProfil[kontakAktif] && semuaProfil[kontakAktif].nama) ? semuaProfil[kontakAktif].nama : "";
+    inputNamaSimpanCepat.value = namaDefault;
+    inputNamaSimpanCepat.focus();
+  });
+}
+
+if (tombolBatalSimpanCepat) {
+  tombolBatalSimpanCepat.addEventListener("click", function() {
+    formSimpanCepat.style.display = "none";
+    tombolAksiBannerAsing.style.display = "flex";
+  });
+}
+
+if (tombolKonfirmasiSimpanCepat) {
+  tombolKonfirmasiSimpanCepat.addEventListener("click", function() {
+    if (!nomorHpSaya || !kontakAktif) return;
+    var namaBaru = inputNamaSimpanCepat.value.trim();
+    var dataSimpan = { nomor: kontakAktif, disimpan: true };
+    if (namaBaru !== "") {
+      dataSimpan.namaSimpanan = namaBaru;
+      namaKontakLokal[kontakAktif] = namaBaru;
+    }
+    statusDisimpanSaya[kontakAktif] = true;
+    database.ref("kontak_user/" + nomorHpSaya + "/" + kontakAktif).update(dataSimpan);
+    perbaruiBannerKontakAsing();
+    perbaruiHeaderObrolan();
+    renderDaftarKontak();
+  });
+}
+
+function blokirNomorTarget(nomorTarget) {
+  if (!nomorHpSaya || !nomorTarget) return;
+  var yakin = confirm("Blokir " + ambilNamaTampil(nomorTarget) + "? Kontak ini akan dipindahkan ke daftar blokir dan tidak dapat menghubungi Anda.");
+  if (!yakin) return;
+
+  database.ref("blokir_user/" + nomorHpSaya + "/" + nomorTarget).set({
+    nomor: nomorTarget,
+    nama: ambilNamaTampil(nomorTarget),
+    waktuBlokir: Date.now()
+  });
+  database.ref("kontak_user/" + nomorHpSaya + "/" + nomorTarget).remove();
+
+  if (kontakAktif === nomorTarget) {
+    kontakAktif = "";
+    pantauMengetikLawan("");
+    pantauStatusDiblokirLawan("");
+    document.body.classList.remove("mode-chat-hp");
+    perbaruiHeaderObrolan();
+    perbaruiBannerKontakAsing();
+    tampilkanPesan();
+  }
+}
+
+function bukaBlokirNomorTarget(nomorTarget) {
+  if (!nomorHpSaya || !nomorTarget) return;
+  database.ref("blokir_user/" + nomorHpSaya + "/" + nomorTarget).remove();
+  database.ref("kontak_user/" + nomorHpSaya + "/" + nomorTarget).update({
+    nomor: nomorTarget,
+    disimpan: true
+  });
+}
+
+if (tombolBannerBlokir) {
+  tombolBannerBlokir.addEventListener("click", function() {
+    if (!kontakAktif) return;
+    if (daftarBlokirSaya[kontakAktif]) {
+      bukaBlokirNomorTarget(kontakAktif);
+    } else {
+      blokirNomorTarget(kontakAktif);
+    }
+  });
+}
+
+if (tombolBlokirKontak) {
+  tombolBlokirKontak.addEventListener("click", function() {
+    if (!kontakAktif || tipeObrolanAktif !== "pribadi") return;
+    if (daftarBlokirSaya[kontakAktif]) {
+      bukaBlokirNomorTarget(kontakAktif);
+    } else {
+      blokirNomorTarget(kontakAktif);
+    }
+  });
+}
+
+// Modal Ruangan Daftar Kontak yang Diblokir
+function renderDaftarBlokir() {
+  var daftarNomorBlokir = Object.keys(daftarBlokirSaya);
+  if (tombolBukaBlokir) {
+    tombolBukaBlokir.textContent = "🚫 Diblokir (" + daftarNomorBlokir.length + ")";
+  }
+  if (!wadahDaftarBlokir) return;
+  wadahDaftarBlokir.innerHTML = "";
+
+  if (daftarNomorBlokir.length === 0) {
+    wadahDaftarBlokir.innerHTML = "<li class='item-modal-list'><small>Tidak ada kontak yang diblokir saat ini.</small></li>";
+    return;
+  }
+
+  for (var i = 0; i < daftarNomorBlokir.length; i++) {
+    var noBlokir = daftarNomorBlokir[i];
+    var info = daftarBlokirSaya[noBlokir] || {};
+    var namaTampil = (semuaProfil[noBlokir] && semuaProfil[noBlokir].nama) || info.nama || noBlokir;
+
+    var li = document.createElement("li");
+    li.className = "item-modal-list";
+
+    var divInfo = document.createElement("div");
+    divInfo.innerHTML = "<strong>" + namaTampil + "</strong><small>" + noBlokir + "</small>";
+
+    var btnUnblock = document.createElement("button");
+    btnUnblock.type = "button";
+    btnUnblock.textContent = "Unblock";
+    (function(targetNo) {
+      btnUnblock.addEventListener("click", function() {
+        bukaBlokirNomorTarget(targetNo);
+      });
+    })(noBlokir);
+
+    li.appendChild(divInfo);
+    li.appendChild(btnUnblock);
+    wadahDaftarBlokir.appendChild(li);
+  }
+}
+
+if (tombolBukaBlokir) {
+  tombolBukaBlokir.addEventListener("click", function() {
+    renderDaftarBlokir();
+    modalBlokir.style.display = "flex";
+  });
+}
+
+if (tombolTutupModalBlokir) {
+  tombolTutupModalBlokir.addEventListener("click", function() {
+    modalBlokir.style.display = "none";
+  });
+}
+
+function pantauMengetikLawan(nomorLawan) {
+  if (refMengetikLawan) {
+    refMengetikLawan.off();
+    refMengetikLawan = null;
+  }
+  lawanMengetik = false;
+  if (!nomorHpSaya || !nomorLawan || tipeObrolanAktif === "grup") {
+    return;
+  }
+  var idRuang = buatIdRuang(nomorHpSaya, nomorLawan);
+  refMengetikLawan = database.ref("mengetik/" + idRuang + "/" + nomorLawan);
+  refMengetikLawan.on("value", function(snapshot) {
+    lawanMengetik = snapshot.val() === true;
+    perbaruiHeaderObrolan();
+  });
+}
+
+function pantauStatusDiblokirLawan(nomorLawan) {
+  if (refDiblokirLawan) {
+    refDiblokirLawan.off();
+    refDiblokirLawan = null;
+  }
+  diblokirOlehLawan = false;
+  if (!nomorHpSaya || !nomorLawan || tipeObrolanAktif === "grup") {
+    return;
+  }
+  refDiblokirLawan = database.ref("blokir_user/" + nomorLawan + "/" + nomorHpSaya);
+  refDiblokirLawan.on("value", function(snapshot) {
+    diblokirOlehLawan = snapshot.exists();
+  });
+}
+
+if (tombolKembali) {
+  tombolKembali.addEventListener("click", function() {
+    document.body.classList.remove("mode-chat-hp");
+  });
+}
+
+// 4. Menampilkan gelembung pesan (teks, foto kualitas asli 1x lihat + auto hapus, & kartu kontak)
+function bersihkanFotoKadaluarsa(pathKoleksi, daftarPesan) {
+  var sekarang = Date.now();
+  for (var i = 0; i < daftarPesan.length; i++) {
+    var msg = daftarPesan[i];
+    if (msg && msg.idPesan && msg.gambar) {
+      var batas = msg.kadaluarsaPada || ((msg.timestamp || sekarang) + SATU_HARI_MS);
+      if (sekarang >= batas) {
+        database.ref(pathKoleksi + "/" + msg.idPesan).update({
+          gambar: null,
+          kadaluarsa: true
+        });
+      }
+    }
+  }
+}
+
+setInterval(function() {
+  if (!nomorHpSaya) return;
+  var semuaKunciRuang = Object.keys(pesanPerRuang);
+  for (var i = 0; i < semuaKunciRuang.length; i++) {
+    var k = semuaKunciRuang[i];
+    var path = (k.indexOf("grup_") === 0) ? ("chat_grup/" + k) : ("chat_pribadi/" + k);
+    bersihkanFotoKadaluarsa(path, pesanPerRuang[k] || []);
+  }
+}, 30000);
+
+function bukaDanHapusFotoSekaliLihat(pathPesan, dataGambarAsli, namaFileAsli) {
+  if (!dataGambarAsli) {
+    alert("Foto ini sudah pernah dibuka atau telah kedaluwarsa (1x24 jam) dan terhapus otomatis dari sistem.");
+    return;
+  }
+
+  bukaPratinjauFoto(dataGambarAsli, "🔒 Foto 1x Lihat • Kualitas Asli", true, namaFileAsli || ("NgobrolYuk-Asli-" + Date.now() + ".jpg"));
+
+  database.ref(pathPesan).update({
+    gambar: null,
+    sudahDibuka: true,
+    dibukaOleh: nomorHpSaya,
+    dibukaPada: Date.now()
+  });
+}
+
+function tampilkanPesan() {
+  kotakPesan.innerHTML = "";
+  if (kontakAktif === "" || nomorHpSaya === "") {
+    kotakPesan.innerHTML = "<p>Pilih kontak di sebelah kiri atau tambahkan nomor HP teman untuk mulai mengobrol.</p>";
+    return;
+  }
+
+  var idRuang = ambilIdRuangAktif();
+  var pathKoleksi = (tipeObrolanAktif === "grup") ? ("chat_grup/" + idRuang) : ("chat_pribadi/" + idRuang);
+  var daftar = ambilRiwayatTampil(idRuang);
+
+  if (daftar.length === 0) {
+    var namaRuang = (tipeObrolanAktif === "grup") ? ((dataGrupSaya[kontakAktif] && dataGrupSaya[kontakAktif].nama) || "grup ini") : ambilNamaTampil(kontakAktif);
+    kotakPesan.innerHTML = "<p>Belum ada pesan di " + namaRuang + ". Ketik pesan di bawah untuk mulai mengobrol.</p>";
+    return;
+  }
+
+  for (var i = 0; i < daftar.length; i++) {
+    var item = daftar[i];
+    var p = document.createElement("p");
+    if (item.sistem) {
+      p.className = "pesan-sistem";
+      p.textContent = item.teks + (item.waktu ? " (" + item.waktu + ")" : "");
+      kotakPesan.appendChild(p);
+      continue;
+    }
+
+    var teksWaktu = item.waktu ? " <small>(" + item.waktu + ")</small>" : "";
+    var pengirimNomor = item.pengirimNomor || "";
+    var namaPengirim = (pengirimNomor === nomorHpSaya) ? "Anda" : ambilNamaTampil(pengirimNomor);
+    var tandaCentang = "";
+
+    if (pengirimNomor === nomorHpSaya && tipeObrolanAktif === "pribadi") {
+      var kelasCentang = item.dibaca ? "centang-pesan dibaca" : "centang-pesan";
+      tandaCentang = " <span class='" + kelasCentang + "'>✓✓</span>";
+    }
+
+    var labelPengirim = document.createElement("strong");
+    labelPengirim.textContent = namaPengirim + ":";
+    p.appendChild(labelPengirim);
+
+    if (item.kartuKontak && item.kartuKontak.nomor) {
+      var kData = item.kartuKontak;
+      var kartuDiv = document.createElement("div");
+      kartuDiv.className = "kartu-kontak-chat";
+      kartuDiv.innerHTML =
+        "<strong>📇 " + (kData.nama || kData.nomor) + "</strong>" +
+        "<small>" + kData.nomor + " • Ketuk untuk lihat profil / chat</small>";
+      (function(noKartu) {
+        kartuDiv.addEventListener("click", function() {
+          if (noKartu === nomorHpSaya) {
+            alert("Ini adalah nomor HP Anda sendiri.");
+            return;
+          }
+          simpanDanBukaKontakDariTautan(noKartu);
+        });
+      })(kData.nomor);
+      p.appendChild(kartuDiv);
+    } else if (item.teks) {
+      var spanTeks = document.createElement("span");
+      spanTeks.textContent = " " + item.teks;
+      p.appendChild(spanTeks);
+    }
+
+    if (item.sekaliLihat || item.gambar || item.sudahDibuka || item.kadaluarsa) {
+      var kotakFoto = document.createElement("div");
+      var sudahTerhapus = !item.gambar || item.sudahDibuka || item.kadaluarsa;
+
+      if (sudahTerhapus) {
+        kotakFoto.className = "kartu-foto-sekali-lihat sudah-hilang";
+        var statusHapus = item.kadaluarsa
+          ? "⌛ Foto tidak dibuka 1x24 jam & telah terhapus otomatis di sistem"
+          : "🚫 Foto 1x lihat sudah dibuka & terhapus otomatis dari sistem";
+        kotakFoto.innerHTML = "<strong>" + statusHapus + "</strong>";
+      } else if (pengirimNomor === nomorHpSaya) {
+        kotakFoto.className = "kartu-foto-sekali-lihat";
+        kotakFoto.innerHTML =
+          "<strong>🔒 Foto Kualitas Asli Terkirim (1x Lihat)</strong>" +
+          "<small>" + (item.infoUkuranAsli || "Kualitas Asli") + " • Otomatis terhapus setelah dibuka atau 1x24 jam</small>";
+      } else {
+        kotakFoto.className = "kartu-foto-sekali-lihat";
+        kotakFoto.innerHTML =
+          "<strong>🔒 Foto Sekali Lihat (Kualitas Asli)</strong>" +
+          "<small>" + (item.infoUkuranAsli || "Kualitas Asli") + " • Hanya bisa dibuka 1 kali & langsung terhapus di sistem</small>";
+
+        var btnBukaFoto = document.createElement("button");
+        btnBukaFoto.type = "button";
+        btnBukaFoto.className = "tombol-buka-sekali-lihat";
+        btnBukaFoto.textContent = "👁️ Buka Foto & Download";
+        (function(pathTarget, sumberAsli, namaAsli) {
+          btnBukaFoto.addEventListener("click", function() {
+            bukaDanHapusFotoSekaliLihat(pathTarget, sumberAsli, namaAsli);
+          });
+        })(pathKoleksi + "/" + item.idPesan, item.gambar, item.namaFileAsli);
+        kotakFoto.appendChild(btnBukaFoto);
+      }
+
+      p.appendChild(kotakFoto);
+    }
+
+    var infoBawah = document.createElement("span");
+    infoBawah.innerHTML = teksWaktu + tandaCentang;
+    p.appendChild(infoBawah);
+
+    if (item.idPesan) {
+      var btnHapusPesan = document.createElement("button");
+      btnHapusPesan.className = "tombol-hapus-pesan";
+      btnHapusPesan.textContent = "×";
+      btnHapusPesan.title = "Hapus pesan ini";
+      (function(idTarget) {
+        btnHapusPesan.addEventListener("click", function() {
+          hapusPesanSatuan(idTarget);
+        });
+      })(item.idPesan);
+      p.appendChild(btnHapusPesan);
+    }
+
+    if (pengirimNomor === nomorHpSaya) {
+      p.className = "pesan-saya";
+    }
+
+    kotakPesan.appendChild(p);
+  }
+
+  kotakPesan.scrollTop = kotakPesan.scrollHeight;
+}
+
+function ambilJamSekarang() {
+  var sekarang = new Date();
+  var jam = sekarang.getHours();
+  var menit = sekarang.getMinutes();
+  if (jam < 10) jam = "0" + jam;
+  if (menit < 10) menit = "0" + menit;
+  return jam + "." + menit;
+}
+
+// 5. Mengirim pesan teks & foto kualitas asli 1x lihat (Pribadi & Grup)
+function kirimPesan() {
+  if (kontakAktif === "" || nomorHpSaya === "") {
+    alert("Tambahkan atau pilih kontak/grup terlebih dahulu.");
+    return;
+  }
+
+  if (tipeObrolanAktif === "pribadi") {
+    if (daftarBlokirSaya[kontakAktif]) {
+      alert("Anda telah memblokir nomor ini. Klik Unblock terlebih dahulu untuk mengirim pesan.");
+      return;
+    }
+    if (diblokirOlehLawan) {
+      alert("Pesan tidak dapat dikirim karena kontak ini memblokir Anda.");
+      return;
+    }
+  }
+
+  var teksBaru = inputPesan.value.trim();
+  if (teksBaru === "") {
+    return;
+  }
+
+  var namaSaya = inputNama.value.trim() || nomorHpSaya;
+  var waktuSekarang = ambilJamSekarang();
+
+  if (tipeObrolanAktif === "grup") {
+    database.ref("chat_grup/" + kontakAktif).push({
+      pengirimNomor: nomorHpSaya,
+      pengirimNama: namaSaya,
+      teks: teksBaru,
+      waktu: waktuSekarang,
+      timestamp: Date.now()
+    });
+    var infoG = dataGrupSaya[kontakAktif] || {};
+    var anggotaG = infoG.anggota ? Object.keys(infoG.anggota) : [];
+    for (var i = 0; i < anggotaG.length; i++) {
+      kirimAntreanNotifKePenerima(anggotaG[i], infoG.nama || "Grup NgobrolYuk", namaSaya + ": " + teksBaru, kontakAktif, "grup");
+    }
+  } else {
+    var idRuang = buatIdRuang(nomorHpSaya, kontakAktif);
+    database.ref("kontak_user/" + nomorHpSaya + "/" + kontakAktif).update({
+      nomor: kontakAktif
+    });
+    database.ref("kontak_user/" + kontakAktif + "/" + nomorHpSaya).update({
+      nomor: nomorHpSaya
+    });
+    database.ref("chat_pribadi/" + idRuang).push({
+      pengirimNomor: nomorHpSaya,
+      pengirimNama: namaSaya,
+      teks: teksBaru,
+      waktu: waktuSekarang,
+      timestamp: Date.now(),
+      dibaca: false
+    });
+    kirimAntreanNotifKePenerima(kontakAktif, namaSaya, teksBaru, nomorHpSaya, "pribadi");
+  }
+
+  inputPesan.value = "";
+  clearTimeout(timerMengetik);
+  aturStatusMengetik(false);
+}
+
+tombolKirim.addEventListener("click", kirimPesan);
+inputPesan.addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    kirimPesan();
+  }
+});
+
+function kirimFotoKualitasAsli(dataGambarAsli, namaFileAsli, infoUkuranAsli) {
+  if (kontakAktif === "" || nomorHpSaya === "" || !dataGambarAsli) {
+    return;
+  }
+
+  if (tipeObrolanAktif === "pribadi" && (daftarBlokirSaya[kontakAktif] || diblokirOlehLawan)) {
+    alert("Tidak dapat mengirim foto ke kontak yang diblokir.");
+    return;
+  }
+
+  var caption = inputPesan.value.trim();
+  var namaSaya = inputNama.value.trim() || nomorHpSaya;
+  var waktuSekarang = ambilJamSekarang();
+  var waktuKirim = Date.now();
+
+  var payloadFoto = {
+    pengirimNomor: nomorHpSaya,
+    pengirimNama: namaSaya,
+    teks: caption,
+    gambar: dataGambarAsli,
+    sekaliLihat: true,
+    namaFileAsli: namaFileAsli || ("NgobrolYuk-Asli-" + waktuKirim + ".jpg"),
+    infoUkuranAsli: infoUkuranAsli || "Kualitas Asli",
+    waktu: waktuSekarang,
+    timestamp: waktuKirim,
+    kadaluarsaPada: waktuKirim + SATU_HARI_MS
+  };
+
+  if (tipeObrolanAktif === "grup") {
+    database.ref("chat_grup/" + kontakAktif).push(payloadFoto);
+    var infoG = dataGrupSaya[kontakAktif] || {};
+    var anggotaG = infoG.anggota ? Object.keys(infoG.anggota) : [];
+    for (var i = 0; i < anggotaG.length; i++) {
+      kirimAntreanNotifKePenerima(anggotaG[i], infoG.nama || "Grup NgobrolYuk", namaSaya + ": 🔒 Foto 1x Lihat (Kualitas Asli)", kontakAktif, "grup");
+    }
+  } else {
+    var idRuang = buatIdRuang(nomorHpSaya, kontakAktif);
+    payloadFoto.dibaca = false;
+    database.ref("kontak_user/" + nomorHpSaya + "/" + kontakAktif).update({
+      nomor: kontakAktif
+    });
+    database.ref("kontak_user/" + kontakAktif + "/" + nomorHpSaya).update({
+      nomor: nomorHpSaya
+    });
+    database.ref("chat_pribadi/" + idRuang).push(payloadFoto);
+    kirimAntreanNotifKePenerima(kontakAktif, namaSaya, "🔒 Foto 1x Lihat (Kualitas Asli)", nomorHpSaya, "pribadi");
+  }
+
+  inputPesan.value = "";
+  clearTimeout(timerMengetik);
+  aturStatusMengetik(false);
+}
+
+tombolPilihFoto.addEventListener("click", function() {
+  if (kontakAktif === "" || nomorHpSaya === "") {
+    alert("Tambahkan atau pilih kontak/grup terlebih dahulu.");
+    return;
+  }
+  inputFotoChat.click();
+});
+
+inputFotoChat.addEventListener("change", function() {
+  var file = this.files[0];
+  if (!file) return;
+
+  if (file.size > 9500000) {
+    alert("Ukuran file foto melebihi batas 9,5 MB. Pilih foto di bawah 9,5 MB agar kualitas asli dapat terkirim penuh.");
+    this.value = "";
+    return;
+  }
+
+  var ukuranMb = (file.size / (1024 * 1024)).toFixed(2);
+  var infoUkuran = (ukuranMb >= 1 ? (ukuranMb + " MB") : (Math.round(file.size / 1024) + " KB")) + " • Kualitas Asli";
+
+  var pembaca = new FileReader();
+  pembaca.onload = function(e) {
+    kirimFotoKualitasAsli(e.target.result, file.name, infoUkuran);
+  };
+  pembaca.readAsDataURL(file);
+  this.value = "";
+});
+
+function aturStatusMengetik(sedangKetik) {
+  if (!nomorHpSaya || !kontakAktif || tipeObrolanAktif === "grup") return;
+  var idRuang = buatIdRuang(nomorHpSaya, kontakAktif);
+  var refSaya = database.ref("mengetik/" + idRuang + "/" + nomorHpSaya);
+  if (sedangKetik) {
+    refSaya.set(true);
+    refSaya.onDisconnect().remove();
+  } else {
+    refSaya.remove();
+  }
+}
+
+inputPesan.addEventListener("input", function() {
+  if (!nomorHpSaya || !kontakAktif || tipeObrolanAktif === "grup") return;
+  aturStatusMengetik(true);
+  clearTimeout(timerMengetik);
+  timerMengetik = setTimeout(function() {
+    aturStatusMengetik(false);
+  }, 2500);
+});
+
+// 6. Menampilkan daftar chat & daftar kontak saling simpan
+function ubahStatusFavorit(nomorTarget) {
+  if (!nomorHpSaya || !nomorTarget) return;
+  var statusBaru = !favoritKontakLokal[nomorTarget];
+  database.ref("kontak_user/" + nomorHpSaya + "/" + nomorTarget).update({
+    nomor: nomorTarget,
+    favorit: statusBaru
+  });
+}
+
+function renderDaftarKontak() {
+  var kataKunci = inputCari.value.toLowerCase();
+  var tabAktif = document.querySelector("#baris-filter button.aktif");
+  var modeFilter = tabAktif ? tabAktif.textContent.toLowerCase() : "semua";
+
+  if (boxBuatGrup) {
+    boxBuatGrup.style.display = (modeFilter === "grup") ? "flex" : "none";
+  }
+
+  wadahDaftarKontak.innerHTML = "";
+  var semuaItem = [];
+
+  for (var i = 0; i < daftarNomorKontak.length; i++) {
+    var no = daftarNomorKontak[i];
+    if (daftarBlokirSaya[no]) {
+      continue;
+    }
+    var idRuang = buatIdRuang(nomorHpSaya, no);
+    var riwayat = ambilRiwayatTampil(idRuang);
+    var waktuTerakhir = riwayat.length > 0 ? (riwayat[riwayat.length - 1].timestamp || 0) : 0;
+    var salingSimpan = apakahSalingSimpan(no);
+
+    semuaItem.push({
+      tipe: "pribadi",
+      id: no,
+      idRuang: idRuang,
+      nama: ambilNamaTampil(no),
+      foto: ambilFotoTampil(no),
+      favorit: !!favoritKontakLokal[no],
+      disimpan: !!statusDisimpanSaya[no],
+      salingSimpan: salingSimpan,
+      riwayat: riwayat,
+      waktuTerakhir: waktuTerakhir
+    });
+  }
+
+  var daftarIdGrup = Object.keys(dataGrupSaya);
+  for (var g = 0; g < daftarIdGrup.length; g++) {
+    var idGrup = daftarIdGrup[g];
+    var infoGrup = dataGrupSaya[idGrup] || {};
+    var riwayatGrup = ambilRiwayatTampil(idGrup);
+    var waktuTerakhirGrup = riwayatGrup.length > 0 ? (riwayatGrup[riwayatGrup.length - 1].timestamp || 0) : (infoGrup.dibuatPada || 0);
+    semuaItem.push({
+      tipe: "grup",
+      id: idGrup,
+      idRuang: idGrup,
+      nama: infoGrup.nama || "Grup NgobrolYuk",
+      foto: ambilFotoGrupTampil(infoGrup),
+      favorit: false,
+      disimpan: true,
+      salingSimpan: false,
+      riwayat: riwayatGrup,
+      waktuTerakhir: waktuTerakhirGrup
+    });
+  }
+
+  semuaItem.sort(function(a, b) {
+    return b.waktuTerakhir - a.waktuTerakhir;
+  });
+
+  for (var k = 0; k < semuaItem.length; k++) {
+    var item = semuaItem[k];
+    var jumlahBaru = hitungBelumDibaca(item.idRuang);
+
+    if (modeFilter === "belum dibaca" && jumlahBaru === 0) {
+      continue;
+    }
+    if (modeFilter === "favorit" && !item.favorit) {
+      continue;
+    }
+    if (modeFilter === "grup" && item.tipe !== "grup") {
+      continue;
+    }
+    if (modeFilter === "kontak") {
+      if (item.tipe !== "pribadi" || !item.disimpan) {
+        continue;
+      }
+    }
+
+    var cuplikan = (item.tipe === "grup") ? "Ketuk untuk chat grup" : (item.salingSimpan ? "Terdaftar • Saling simpan kontak" : "Ketuk untuk mulai chat");
+    var cuplikanHtml = cuplikan;
+
+    if (modeFilter !== "kontak" && item.riwayat.length > 0) {
+      var terakhir = item.riwayat[item.riwayat.length - 1];
+      var isPesanSaya = terakhir.pengirimNomor === nomorHpSaya;
+      var awalan = isPesanSaya ? "Anda: " : (item.tipe === "grup" && terakhir.pengirimNomor ? ambilNamaTampil(terakhir.pengirimNomor) + ": " : "");
+      var waktu = terakhir.waktu ? " (" + terakhir.waktu + ")" : "";
+      var labelFoto = terakhir.sekaliLihat ? "🔒 Foto 1x Lihat" : (terakhir.gambar ? "📷 Foto" : "");
+      var isiCuplikan = terakhir.teks || labelFoto;
+      if (labelFoto && terakhir.teks) {
+        isiCuplikan = labelFoto + " • " + terakhir.teks;
+      }
+      cuplikan = awalan + isiCuplikan + waktu;
+
+      var centangCuplikan = "";
+      if (isPesanSaya && item.tipe === "pribadi" && !terakhir.sistem) {
+        var kelasCentangKecil = terakhir.dibaca ? "centang-pesan dibaca" : "centang-pesan";
+        centangCuplikan = " <span class='" + kelasCentangKecil + "'>✓✓</span>";
+      }
+      cuplikanHtml = cuplikan + centangCuplikan;
+    } else if (modeFilter === "kontak") {
+      var bioSingkat = (semuaProfil[item.id] && semuaProfil[item.id].deskripsi) ? (" • " + semuaProfil[item.id].deskripsi) : "";
+      cuplikan = item.id + (item.salingSimpan ? " • Saling simpan" : "") + bioSingkat;
+      cuplikanHtml = cuplikan;
+    }
+
+    var teksGabungan = (item.nama + " " + item.id + " " + cuplikan).toLowerCase();
+    if (kataKunci !== "" && teksGabungan.indexOf(kataKunci) === -1) {
+      continue;
+    }
+
+    var li = document.createElement("li");
+    li.className = "item-kontak" + (jumlahBaru > 0 ? " belum-dibaca" : "");
+
+    var lencanaSalingSimpan = (item.tipe === "pribadi" && item.salingSimpan) ? "<span class='lencana-saling-simpan'>Saling Simpan</span>" : "";
+
+    var kiri = document.createElement("div");
+    kiri.className = "kiri-kontak";
+    kiri.innerHTML =
+      "<img class='foto-kontak-kecil' src='" + item.foto + "' alt='Foto'>" +
+      "<div class='info-kontak-kecil'>" +
+        "<strong>" + item.nama + lencanaSalingSimpan + "</strong>" +
+        "<small>" + cuplikanHtml + "</small>" +
+      "</div>";
+
+    var kanan = document.createElement("div");
+    kanan.className = "kanan-kontak";
+
+    if (jumlahBaru > 0) {
+      var lencana = document.createElement("span");
+      lencana.className = "lencana-belum-dibaca";
+      lencana.textContent = jumlahBaru;
+      kanan.appendChild(lencana);
+    }
+
+    if (item.tipe === "pribadi") {
+      var btnFav = document.createElement("button");
+      btnFav.type = "button";
+      btnFav.className = "tombol-favorit" + (item.favorit ? " aktif" : "");
+      btnFav.textContent = item.favorit ? "★" : "☆";
+      btnFav.title = item.favorit ? "Hapus dari Favorit" : "Tandai Favorit";
+      (function(nomorFav) {
+        btnFav.addEventListener("click", function(event) {
+          event.stopPropagation();
+          ubahStatusFavorit(nomorFav);
+        });
+      })(item.id);
+      kanan.appendChild(btnFav);
+    }
+
+    li.appendChild(kiri);
+    li.appendChild(kanan);
+
+    (function(targetItem) {
+      li.addEventListener("click", function() {
+        bukaObrolanDariTarget(targetItem.id, targetItem.tipe);
+      });
+    })(item);
+
+    wadahDaftarKontak.appendChild(li);
+  }
+}
+
+inputCari.addEventListener("input", renderDaftarKontak);
+
+// 7. Mendengarkan pesan secara real-time + pembersihan foto 1x24 jam + notifikasi pop-up instan
+function pantauSimpanBalikTeman(nomorTeman) {
+  if (listenerSimpanTeman[nomorTeman]) {
+    return;
+  }
+  listenerSimpanTeman[nomorTeman] = true;
+
+  database.ref("kontak_user/" + nomorTeman + "/" + nomorHpSaya).on("value", function(snapshot) {
+    var val = snapshot.val();
+    statusDisimpanTeman[nomorTeman] = !!(val && (val.disimpan || val.namaSimpanan));
+    renderDaftarKontak();
+    if (kontakAktif === nomorTeman && tipeObrolanAktif === "pribadi") {
+      perbaruiHeaderObrolan();
+      perbaruiBannerKontakAsing();
+    }
+  });
+}
+
+function dengarkanRuangChat(nomorLawan) {
+  var idRuang = buatIdRuang(nomorHpSaya, nomorLawan);
+  if (listenerRuangAktif[idRuang]) {
+    return;
+  }
+  listenerRuangAktif[idRuang] = true;
+
+  database.ref("chat_pribadi/" + idRuang).on("value", function(snapshot) {
+    var dataPesan = snapshot.val();
+    var daftarBaru = [];
+    if (dataPesan) {
+      for (var id in dataPesan) {
+        var itemPesan = dataPesan[id];
+        itemPesan.idPesan = id;
+        daftarBaru.push(itemPesan);
+      }
+    }
+    pesanPerRuang[idRuang] = daftarBaru;
+    bersihkanFotoKadaluarsa("chat_pribadi/" + idRuang, daftarBaru);
+
+    if (daftarBaru.length > 0) {
+      var terakhir = daftarBaru[daftarBaru.length - 1];
+      if (!muatAwalRuang[idRuang]) {
+        muatAwalRuang[idRuang] = true;
+        idPesanTerakhirNotif[idRuang] = terakhir.idPesan;
+      } else if (terakhir.idPesan !== idPesanTerakhirNotif[idRuang]) {
+        idPesanTerakhirNotif[idRuang] = terakhir.idPesan;
+        if (terakhir.pengirimNomor !== nomorHpSaya && !daftarBlokirSaya[nomorLawan]) {
+          if (!sedangMembukaChat(nomorLawan) || tipeObrolanAktif !== "pribadi" || document.hidden) {
+            var isiNotif = terakhir.teks || (terakhir.sekaliLihat ? "🔒 Foto 1x Lihat (Kualitas Asli)" : (terakhir.gambar ? "📷 Mengirim foto" : "Pesan baru"));
+            tampilkanNotifSistemDanMengambang(ambilNamaTampil(nomorLawan), isiNotif, ambilFotoTampil(nomorLawan), nomorLawan, "pribadi", false);
+          }
+        }
+      }
+    } else {
+      muatAwalRuang[idRuang] = true;
+    }
+
+    if (sedangMembukaChat(nomorLawan) && tipeObrolanAktif === "pribadi") {
+      tandaiSudahDibaca(nomorLawan, "pribadi");
+      tandaiPesanTerbacaDiServer(nomorLawan);
+    }
+    renderDaftarKontak();
+    if (kontakAktif === nomorLawan && tipeObrolanAktif === "pribadi") {
+      tampilkanPesan();
+    }
+  });
+}
+
+function dengarkanRuangGrup(idGrup) {
+  if (listenerRuangAktif[idGrup]) {
+    return;
+  }
+  listenerRuangAktif[idGrup] = true;
+
+  database.ref("chat_grup/" + idGrup).on("value", function(snapshot) {
+    var dataPesan = snapshot.val();
+    var daftarBaru = [];
+    if (dataPesan) {
+      for (var id in dataPesan) {
+        var itemPesan = dataPesan[id];
+        itemPesan.idPesan = id;
+        daftarBaru.push(itemPesan);
+      }
+    }
+    pesanPerRuang[idGrup] = daftarBaru;
+    bersihkanFotoKadaluarsa("chat_grup/" + idGrup, daftarBaru);
+
+    if (daftarBaru.length > 0) {
+      var terakhir = daftarBaru[daftarBaru.length - 1];
+      if (!muatAwalRuang[idGrup]) {
+        muatAwalRuang[idGrup] = true;
+        idPesanTerakhirNotif[idGrup] = terakhir.idPesan;
+      } else if (terakhir.idPesan !== idPesanTerakhirNotif[idGrup]) {
+        idPesanTerakhirNotif[idGrup] = terakhir.idPesan;
+        if (terakhir.pengirimNomor !== nomorHpSaya && !terakhir.sistem) {
+          if (!sedangMembukaChat(idGrup) || tipeObrolanAktif !== "grup" || document.hidden) {
+            var infoG = dataGrupSaya[idGrup] || {};
+            var namaGrup = infoG.nama || "Grup NgobrolYuk";
+            var namaPengirim = ambilNamaTampil(terakhir.pengirimNomor);
+            var isiNotif = namaPengirim + ": " + (terakhir.teks || (terakhir.sekaliLihat ? "🔒 Foto 1x Lihat (Kualitas Asli)" : (terakhir.gambar ? "📷 Mengirim foto" : "Pesan baru")));
+            tampilkanNotifSistemDanMengambang(namaGrup, isiNotif, ambilFotoGrupTampil(infoG), idGrup, "grup", false);
+          }
+        }
+      }
+    } else {
+      muatAwalRuang[idGrup] = true;
+    }
+
+    if (sedangMembukaChat(idGrup) && tipeObrolanAktif === "grup") {
+      tandaiSudahDibaca(idGrup, "grup");
+    }
+    renderDaftarKontak();
+    if (kontakAktif === idGrup && tipeObrolanAktif === "grup") {
+      tampilkanPesan();
+    }
+  });
+}
+
+// 8. Menambah & menyimpan kontak pribadi (+62 / 62 / 08 / Link Tautan) serta mengelola Grup
+function buatKontakBaru() {
+  var mentah = inputKontakBaru.value.trim();
+  if (mentah.indexOf("grup=") !== -1) {
+    inputKontakBaru.value = "";
+    prosesGabungGrupDariUndangan(mentah);
+    return;
+  }
+
+  var nomorBaru = rapikanNomorHp(mentah);
+  var namaSimpanan = inputNamaKontakBaru.value.trim();
+
+  if (!validasiNomorIndonesia(nomorBaru)) {
+    alert("Masukkan nomor HP yang valid (diawali +628, 628, atau 08) atau tempel tautan kontak.");
+    return;
+  }
+
+  if (nomorBaru === nomorHpSaya) {
+    alert("Tidak bisa menambahkan nomor HP sendiri.");
+    return;
+  }
+
+  if (daftarBlokirSaya[nomorBaru]) {
+    alert("Nomor ini ada di daftar blokir Anda. Buka blokir terlebih dahulu di menu Diblokir.");
+    return;
+  }
+
+  var dataSimpan = { nomor: nomorBaru, disimpan: true };
+  if (namaSimpanan !== "") {
+    dataSimpan.namaSimpanan = namaSimpanan;
+    namaKontakLokal[nomorBaru] = namaSimpanan;
+  }
+  statusDisimpanSaya[nomorBaru] = true;
+
+  database.ref("kontak_user/" + nomorHpSaya + "/" + nomorBaru).update(dataSimpan);
+
+  if (daftarNomorKontak.indexOf(nomorBaru) === -1) {
+    daftarNomorKontak.push(nomorBaru);
+  }
+
+  inputKontakBaru.value = "";
+  inputNamaKontakBaru.value = "";
+  dengarkanRuangChat(nomorBaru);
+  pantauSimpanBalikTeman(nomorBaru);
+  bukaObrolanDariTarget(nomorBaru, "pribadi");
+}
+
+tombolTambahKontak.addEventListener("click", buatKontakBaru);
+inputKontakBaru.addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    buatKontakBaru();
+  }
+});
+
+function buatKodeUndanganGrup() {
+  return "INV_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 7).toUpperCase();
+}
+
+if (tombolBuatGrup) {
+  tombolBuatGrup.addEventListener("click", function() {
+    if (nomorHpSaya === "") return;
+    var namaGrup = inputNamaGrupBaru.value.trim();
+    var deskripsiGrup = inputDeskripsiGrupBaru ? inputDeskripsiGrupBaru.value.trim() : "";
+    var teksAnggota = inputAnggotaGrupBaru.value.trim();
+
+    if (namaGrup === "") {
+      alert("Masukkan nama grup terlebih dahulu.");
+      return;
+    }
+
+    var petaAnggota = {};
+    petaAnggota[nomorHpSaya] = true;
+
+    if (teksAnggota !== "") {
+      var potongan = teksAnggota.split(",");
+      for (var i = 0; i < potongan.length; i++) {
+        var noRapi = rapikanNomorHp(potongan[i]);
+        if (validasiNomorIndonesia(noRapi) && !petaAnggota[noRapi]) {
+          petaAnggota[noRapi] = true;
+        }
+      }
+    }
+
+    var idGrupBaru = "grup_" + Date.now();
+    var kodeUndangan = buatKodeUndanganGrup();
+    var infoGrupBaru = {
+      idGrup: idGrupBaru,
+      nama: namaGrup,
+      deskripsi: deskripsiGrup,
+      foto: "",
+      dibuatOleh: nomorHpSaya,
+      dibuatPada: Date.now(),
+      kodeUndangan: kodeUndangan,
+      anggota: petaAnggota
+    };
+
+    var semuaAnggota = Object.keys(petaAnggota);
+    for (var j = 0; j < semuaAnggota.length; j++) {
+      database.ref("grup_user/" + semuaAnggota[j] + "/" + idGrupBaru).set(infoGrupBaru);
+    }
+    database.ref("undangan_grup/" + kodeUndangan).set(infoGrupBaru);
+
+    inputNamaGrupBaru.value = "";
+    if (inputDeskripsiGrupBaru) inputDeskripsiGrupBaru.value = "";
+    inputAnggotaGrupBaru.value = "";
+    dengarkanRuangGrup(idGrupBaru);
+    bukaObrolanDariTarget(idGrupBaru, "grup");
+  });
+}
+
+function prosesGabungGrupDariUndangan(mentah) {
+  if (!nomorHpSaya || !mentah) return;
+  var kode = mentah.trim();
+  if (kode.indexOf("grup=") !== -1) {
+    kode = kode.split("grup=")[1].split("&")[0].trim();
+  }
+  if (kode === "") return;
+
+  database.ref("undangan_grup/" + kode).once("value")
+    .then(function(snapshot) {
+      var dataUndangan = snapshot.val();
+      if (!dataUndangan || !dataUndangan.idGrup) {
+        alert("Tautan atau kode undangan grup tidak valid / sudah tidak aktif.");
+        return;
+      }
+
+      var idGrup = dataUndangan.idGrup;
+      var anggotaBaru = dataUndangan.anggota || {};
+      var sudahJadiAnggota = !!anggotaBaru[nomorHpSaya];
+      anggotaBaru[nomorHpSaya] = true;
+      dataUndangan.anggota = anggotaBaru;
+
+      var daftarAnggota = Object.keys(anggotaBaru);
+      var updates = {};
+      updates["undangan_grup/" + kode + "/anggota/" + nomorHpSaya] = true;
+      updates["grup_user/" + nomorHpSaya + "/" + idGrup] = dataUndangan;
+
+      for (var i = 0; i < daftarAnggota.length; i++) {
+        if (daftarAnggota[i] !== nomorHpSaya) {
+          updates["grup_user/" + daftarAnggota[i] + "/" + idGrup + "/anggota/" + nomorHpSaya] = true;
+        }
+      }
+
+      database.ref().update(updates).then(function() {
+        if (!sudahJadiAnggota) {
+          database.ref("chat_grup/" + idGrup).push({
+            pengirimNomor: nomorHpSaya,
+            teks: ambilNamaTampil(nomorHpSaya) + " (" + nomorHpSaya + ") bergabung melalui tautan undangan",
+            waktu: ambilJamSekarang(),
+            timestamp: Date.now(),
+            sistem: true
+          });
+        }
+        dengarkanRuangGrup(idGrup);
+        bukaObrolanDariTarget(idGrup, "grup");
+      });
+    });
+}
+
+if (tombolGabungKodeGrup) {
+  tombolGabungKodeGrup.addEventListener("click", function() {
+    var nilai = inputKodeGabungGrup.value.trim();
+    if (nilai === "") {
+      alert("Tempel tautan undangan grup atau kodenya terlebih dahulu.");
+      return;
+    }
+    inputKodeGabungGrup.value = "";
+    prosesGabungGrupDariUndangan(nilai);
+  });
+}
+
+// Modal Info Grup: Foto Grup (Klik Membesar), Deskripsi Grup, Daftar Anggota, Tambah Anggota, Link, & Keluar Grup
+function renderModalInfoGrup() {
+  if (tipeObrolanAktif !== "grup" || !kontakAktif) return;
+  var infoGrup = dataGrupSaya[kontakAktif] || {};
+  judulModalGrup.textContent = "👥 " + (infoGrup.nama || "Info Grup");
+  fotoProfilGrupModal.src = ambilFotoGrupTampil(infoGrup);
+  inputEditNamaGrup.value = infoGrup.nama || "";
+  inputEditDeskripsiGrup.value = infoGrup.deskripsi || "";
+  statusInfoGrup.textContent = "";
+  statusSalinLink.textContent = "";
+
+  if (!infoGrup.kodeUndangan) {
+    var kodeBaru = buatKodeUndanganGrup();
+    infoGrup.kodeUndangan = kodeBaru;
+    database.ref("grup_user/" + nomorHpSaya + "/" + kontakAktif + "/kodeUndangan").set(kodeBaru);
+    database.ref("undangan_grup/" + kodeBaru).set(infoGrup);
+  }
+
+  var tautanLengkap = window.location.origin + "/?grup=" + infoGrup.kodeUndangan;
+  inputLinkGrup.value = tautanLengkap;
+
+  var daftarAnggota = infoGrup.anggota ? Object.keys(infoGrup.anggota) : [];
+  labelJumlahAnggota.textContent = "Daftar Anggota Grup (" + daftarAnggota.length + " orang):";
+  wadahDaftarAnggotaGrup.innerHTML = "";
+
+  for (var i = 0; i < daftarAnggota.length; i++) {
+    var noAnggota = daftarAnggota[i];
+    var namaProfil = (semuaProfil[noAnggota] && semuaProfil[noAnggota].nama) || ambilNamaTampil(noAnggota);
+    var labelPeran = "";
+    if (noAnggota === infoGrup.dibuatOleh) labelPeran += " • Pembuat Grup";
+    if (noAnggota === nomorHpSaya) labelPeran += " • Anda";
+
+    var li = document.createElement("li");
+    li.className = "item-modal-list";
+    li.innerHTML =
+      "<div>" +
+        "<strong>" + namaProfil + labelPeran + "</strong>" +
+        "<small>" + noAnggota + "</small>" +
+      "</div>";
+    wadahDaftarAnggotaGrup.appendChild(li);
+  }
+}
+
+if (fotoProfilGrupModal) {
+  fotoProfilGrupModal.addEventListener("click", function() {
+    bukaPratinjauFoto(this.src, "Foto Grup • " + (inputEditNamaGrup.value || "Grup"), false, "");
+  });
+}
+
+if (tombolGantiFotoGrup) {
+  tombolGantiFotoGrup.addEventListener("click", function() {
+    inputFotoGrup.click();
+  });
+}
+
+if (inputFotoGrup) {
+  inputFotoGrup.addEventListener("change", function() {
+    var file = this.files[0];
+    if (!file || tipeObrolanAktif !== "grup" || !kontakAktif) return;
+    var pembaca = new FileReader();
+    pembaca.onload = function(e) {
+      var gambar = new Image();
+      gambar.onload = function() {
+        var ukuran = 640;
+        var kanvas = document.createElement("canvas");
+        kanvas.width = ukuran;
+        kanvas.height = ukuran;
+        var ctx = kanvas.getContext("2d");
+        ctx.drawImage(gambar, 0, 0, ukuran, ukuran);
+        var fotoGrupBaru = kanvas.toDataURL("image/jpeg", 0.88);
+        fotoProfilGrupModal.src = fotoGrupBaru;
+
+        var infoGrup = dataGrupSaya[kontakAktif];
+        if (!infoGrup) return;
+        var daftarAnggota = infoGrup.anggota ? Object.keys(infoGrup.anggota) : [nomorHpSaya];
+        var updates = {};
+        for (var i = 0; i < daftarAnggota.length; i++) {
+          updates["grup_user/" + daftarAnggota[i] + "/" + kontakAktif + "/foto"] = fotoGrupBaru;
+        }
+        if (infoGrup.kodeUndangan) {
+          updates["undangan_grup/" + infoGrup.kodeUndangan + "/foto"] = fotoGrupBaru;
+        }
+        database.ref().update(updates).then(function() {
+          statusInfoGrup.textContent = "Foto profil grup HD diperbarui!";
+          perbaruiHeaderObrolan();
+          renderDaftarKontak();
+        });
+      };
+      gambar.src = e.target.result;
+    };
+    pembaca.readAsDataURL(file);
+    this.value = "";
+  });
+}
+
+if (tombolSimpanInfoGrup) {
+  tombolSimpanInfoGrup.addEventListener("click", function() {
+    if (tipeObrolanAktif !== "grup" || !kontakAktif) return;
+    var namaBaru = inputEditNamaGrup.value.trim();
+    var deskripsiBaru = inputEditDeskripsiGrup.value.trim();
+    if (namaBaru === "") {
+      alert("Nama grup tidak boleh kosong.");
+      return;
+    }
+
+    var infoGrup = dataGrupSaya[kontakAktif];
+    if (!infoGrup) return;
+    var daftarAnggota = infoGrup.anggota ? Object.keys(infoGrup.anggota) : [nomorHpSaya];
+    var updates = {};
+    for (var i = 0; i < daftarAnggota.length; i++) {
+      updates["grup_user/" + daftarAnggota[i] + "/" + kontakAktif + "/nama"] = namaBaru;
+      updates["grup_user/" + daftarAnggota[i] + "/" + kontakAktif + "/deskripsi"] = deskripsiBaru;
+    }
+    if (infoGrup.kodeUndangan) {
+      updates["undangan_grup/" + infoGrup.kodeUndangan + "/nama"] = namaBaru;
+      updates["undangan_grup/" + infoGrup.kodeUndangan + "/deskripsi"] = deskripsiBaru;
+    }
+
+    database.ref().update(updates).then(function() {
+      statusInfoGrup.textContent = "Nama dan deskripsi grup berhasil disimpan!";
+      judulModalGrup.textContent = "👥 " + namaBaru;
+      perbaruiHeaderObrolan();
+      renderDaftarKontak();
+    });
+  });
+}
+
+if (tombolInfoGrup) {
+  tombolInfoGrup.addEventListener("click", function() {
+    renderModalInfoGrup();
+    modalInfoGrup.style.display = "flex";
+  });
+}
+
+if (tombolTutupModalGrup) {
+  tombolTutupModalGrup.addEventListener("click", function() {
+    modalInfoGrup.style.display = "none";
+  });
+}
+
+if (tombolSalinLinkGrup) {
+  tombolSalinLinkGrup.addEventListener("click", function() {
+    inputLinkGrup.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inputLinkGrup.value).then(function() {
+        statusSalinLink.textContent = "Tautan grup berhasil disalin! Bagikan ke teman untuk bergabung.";
+      });
+    } else {
+      document.execCommand("copy");
+      statusSalinLink.textContent = "Tautan grup berhasil disalin!";
+    }
+  });
+}
+
+if (tombolProsesTambahAnggota) {
+  tombolProsesTambahAnggota.addEventListener("click", function() {
+    if (tipeObrolanAktif !== "grup" || !kontakAktif) return;
+    var mentah = inputTambahAnggotaGrup.value.trim();
+    if (mentah === "") {
+      alert("Masukkan nomor HP anggota baru terlebih dahulu.");
+      return;
+    }
+
+    var infoGrup = dataGrupSaya[kontakAktif];
+    if (!infoGrup) return;
+
+    var potongan = mentah.split(",");
+    var anggotaSaatIni = infoGrup.anggota || {};
+    var daftarDitambah = [];
+
+    for (var i = 0; i < potongan.length; i++) {
+      var noRapi = rapikanNomorHp(potongan[i]);
+      if (validasiNomorIndonesia(noRapi) && !anggotaSaatIni[noRapi]) {
+        anggotaSaatIni[noRapi] = true;
+        daftarDitambah.push(noRapi);
+      }
+    }
+
+    if (daftarDitambah.length === 0) {
+      alert("Nomor tidak valid atau sudah menjadi anggota grup ini.");
+      return;
+    }
+
+    infoGrup.anggota = anggotaSaatIni;
+    var semuaAnggota = Object.keys(anggotaSaatIni);
+    var updates = {};
+
+    for (var j = 0; j < semuaAnggota.length; j++) {
+      updates["grup_user/" + semuaAnggota[j] + "/" + kontakAktif] = infoGrup;
+    }
+    if (infoGrup.kodeUndangan) {
+      updates["undangan_grup/" + infoGrup.kodeUndangan + "/anggota"] = anggotaSaatIni;
+    }
+
+    database.ref().update(updates).then(function() {
+      database.ref("chat_grup/" + kontakAktif).push({
+        pengirimNomor: nomorHpSaya,
+        teks: ambilNamaTampil(nomorHpSaya) + " menambahkan " + daftarDitambah.join(", ") + " ke grup",
+        waktu: ambilJamSekarang(),
+        timestamp: Date.now(),
+        sistem: true
+      });
+      inputTambahAnggotaGrup.value = "";
+      renderModalInfoGrup();
+      perbaruiHeaderObrolan();
+    });
+  });
+}
+
+if (tombolKeluarGrup) {
+  tombolKeluarGrup.addEventListener("click", function() {
+    if (tipeObrolanAktif !== "grup" || !kontakAktif) return;
+    var infoGrup = dataGrupSaya[kontakAktif] || {};
+    var yakin = confirm("Keluar dari grup " + (infoGrup.nama || "ini") + "?");
+    if (!yakin) return;
+
+    var idGrupKeluar = kontakAktif;
+    var anggotaLain = infoGrup.anggota ? Object.keys(infoGrup.anggota) : [];
+
+    database.ref("chat_grup/" + idGrupKeluar).push({
+      pengirimNomor: nomorHpSaya,
+      teks: ambilNamaTampil(nomorHpSaya) + " (" + nomorHpSaya + ") keluar dari grup",
+      waktu: ambilJamSekarang(),
+      timestamp: Date.now(),
+      sistem: true
+    }).then(function() {
+      var updates = {};
+      updates["grup_user/" + nomorHpSaya + "/" + idGrupKeluar] = null;
+      for (var i = 0; i < anggotaLain.length; i++) {
+        if (anggotaLain[i] !== nomorHpSaya) {
+          updates["grup_user/" + anggotaLain[i] + "/" + idGrupKeluar + "/anggota/" + nomorHpSaya] = null;
+        }
+      }
+      if (infoGrup.kodeUndangan) {
+        updates["undangan_grup/" + infoGrup.kodeUndangan + "/anggota/" + nomorHpSaya] = null;
+      }
+      return database.ref().update(updates);
+    }).then(function() {
+      modalInfoGrup.style.display = "none";
+      kontakAktif = "";
+      tipeObrolanAktif = "pribadi";
+      document.body.classList.remove("mode-chat-hp");
+      perbaruiHeaderObrolan();
+      perbaruiBannerKontakAsing();
+      tampilkanPesan();
+    });
+  });
+}
+
+// 9. Tombol filter chat
+for (var n = 0; n < tombolFilter.length; n++) {
+  tombolFilter[n].addEventListener("click", function() {
+    for (var p = 0; p < tombolFilter.length; p++) {
+      tombolFilter[p].className = "";
+    }
+    this.className = "aktif";
+    renderDaftarKontak();
+  });
+}
+tombolFilter[0].className = "aktif";
+
+// 10. Hapus pesan satuan, hapus riwayat chat, dan hapus ruang obrolan
+function hapusPesanSatuan(idPesan) {
+  if (kontakAktif === "" || nomorHpSaya === "" || !idPesan) {
+    return;
+  }
+  var yakin = confirm("Hapus pesan ini di perangkat Anda saja?");
+  if (!yakin) {
+    return;
+  }
+  var idRuang = ambilIdRuangAktif();
+  var kunciLokal = "hapusPesanSatuan_" + nomorHpSaya + "_" + idRuang;
+  var pesanDihapus = JSON.parse(localStorage.getItem(kunciLokal) || "{}");
+  pesanDihapus[idPesan] = true;
+  localStorage.setItem(kunciLokal, JSON.stringify(pesanDihapus));
+  tampilkanPesan();
+  renderDaftarKontak();
+}
+
+tombolHapus.addEventListener("click", function() {
+  if (kontakAktif === "" || nomorHpSaya === "") {
+    return;
+  }
+  var yakin = confirm("Hapus semua isi chat di obrolan ini pada perangkat Anda saja? Pesan di HP anggota/lawan bicara tetap ada.");
+  if (!yakin) {
+    return;
+  }
+  var idRuang = ambilIdRuangAktif();
+  localStorage.setItem("hapusChat_" + nomorHpSaya + "_" + idRuang, Date.now());
+  tampilkanPesan();
+  renderDaftarKontak();
+});
+
+tombolHapusRuang.addEventListener("click", function() {
+  if (kontakAktif === "" || nomorHpSaya === "") {
+    return;
+  }
+  var namaRuang = (tipeObrolanAktif === "grup") ? ((dataGrupSaya[kontakAktif] && dataGrupSaya[kontakAktif].nama) || "grup ini") : ambilNamaTampil(kontakAktif);
+  var yakin = confirm("Hapus ruang obrolan " + namaRuang + " dari daftar chat Anda?");
+  if (!yakin) {
+    return;
+  }
+  var idRuang = ambilIdRuangAktif();
+  localStorage.setItem("hapusChat_" + nomorHpSaya + "_" + idRuang, Date.now());
+
+  if (tipeObrolanAktif === "grup") {
+    database.ref("grup_user/" + nomorHpSaya + "/" + kontakAktif).remove();
+  } else {
+    database.ref("kontak_user/" + nomorHpSaya + "/" + kontakAktif).remove();
+  }
+
+  kontakAktif = "";
+  tipeObrolanAktif = "pribadi";
+  pantauMengetikLawan("");
+  pantauStatusDiblokirLawan("");
+  document.body.classList.remove("mode-chat-hp");
+  perbaruiHeaderObrolan();
+  perbaruiBannerKontakAsing();
+  tampilkanPesan();
+});
+
+// 11. Sistem Login Google, Email & Kata Sandi, Lupa Sandi, Verifikasi Email, & Klaim Nomor HP
+var halamanLogin = document.querySelector("#halaman-login");
+var tombolLoginGoogle = document.querySelector("#tombol-login-google");
+var inputEmail = document.querySelector("#input-email");
+var inputPassword = document.querySelector("#input-password");
+var tombolLoginEmail = document.querySelector("#tombol-login-email");
+var tombolDaftarEmail = document.querySelector("#tombol-daftar-email");
+var tombolLupaSandi = document.querySelector("#tombol-lupa-sandi");
+var pesanLogin = document.querySelector("#pesan-login");
+
+var halamanVerifikasiEmail = document.querySelector("#halaman-verifikasi-email");
+var teksEmailVerifikasi = document.querySelector("#teks-email-verifikasi");
+var tombolCekVerifikasi = document.querySelector("#tombol-cek-verifikasi");
+var tombolKirimUlangVerifikasi = document.querySelector("#tombol-kirim-ulang-verifikasi");
+var tombolKeluarVerifikasi = document.querySelector("#tombol-keluar-verifikasi");
+var pesanVerifikasi = document.querySelector("#pesan-verifikasi");
+
+var halamanKlaimNomor = document.querySelector("#halaman-klaim-nomor");
+var inputKlaimNomor = document.querySelector("#input-klaim-nomor");
+var inputKlaimNama = document.querySelector("#input-klaim-nama");
+var tombolSimpanNomor = document.querySelector("#tombol-simpan-nomor");
+var tombolKeluarKlaim = document.querySelector("#tombol-keluar-klaim");
+var pesanKlaim = document.querySelector("#pesan-klaim");
+
+var panelDaftarChat = document.querySelector("#daftar-chat");
+var panelRuangObrolan = document.querySelector("#ruang-obrolan");
+var tombolKeluar = document.querySelector("#tombol-keluar");
+
+function cekEmailResmi(email) {
+  var bagian = email.split("@");
+  if (bagian.length !== 2 || bagian[0].length < 2) {
+    return false;
+  }
+  var domain = bagian[1].toLowerCase();
+  return domainEmailResmi.indexOf(domain) !== -1;
+}
+
+tombolLoginGoogle.addEventListener("click", function() {
+  pesanLogin.style.color = "#54656f";
+  pesanLogin.textContent = "Membuka jendela masuk Google...";
+  var provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider)
+    .then(function() {
+      pesanLogin.textContent = "";
+    })
+    .catch(function(error) {
+      pesanLogin.style.color = "#c62828";
+      pesanLogin.textContent = "Gagal masuk dengan Google: " + error.message;
+    });
+});
+
+tombolLoginEmail.addEventListener("click", function() {
+  var email = inputEmail.value.trim();
+  var sandi = inputPassword.value;
+  if (email === "" || sandi === "") {
+    pesanLogin.style.color = "#c62828";
+    pesanLogin.textContent = "Masukkan email dan kata sandi terlebih dahulu.";
+    return;
+  }
+
+  pesanLogin.style.color = "#54656f";
+  pesanLogin.textContent = "Memeriksa akun...";
+  auth.signInWithEmailAndPassword(email, sandi)
+    .then(function() {
+      pesanLogin.textContent = "";
+      inputPassword.value = "";
+    })
+    .catch(function(error) {
+      pesanLogin.style.color = "#c62828";
+      pesanLogin.textContent = "Gagal masuk: " + error.message;
+    });
+});
+
+tombolDaftarEmail.addEventListener("click", function() {
+  var email = inputEmail.value.trim();
+  var sandi = inputPassword.value;
+  if (email === "" || sandi === "") {
+    pesanLogin.style.color = "#c62828";
+    pesanLogin.textContent = "Isi alamat email dan kata sandi baru terlebih dahulu.";
+    return;
+  }
+  if (!cekEmailResmi(email)) {
+    pesanLogin.style.color = "#c62828";
+    pesanLogin.textContent = "Gunakan email resmi (@gmail.com, @yahoo.com, @outlook.com, @hotmail.com, atau @icloud.com) untuk mencegah akun palsu.";
+    return;
+  }
+  if (sandi.length < 6) {
+    pesanLogin.style.color = "#c62828";
+    pesanLogin.textContent = "Kata sandi minimal 6 karakter.";
+    return;
+  }
+
+  pesanLogin.style.color = "#54656f";
+  pesanLogin.textContent = "Mendaftarkan akun & mengirim verifikasi email...";
+  auth.createUserWithEmailAndPassword(email, sandi)
+    .then(function(hasil) {
+      inputPassword.value = "";
+      if (hasil.user) {
+        hasil.user.sendEmailVerification();
+      }
+    })
+    .catch(function(error) {
+      pesanLogin.style.color = "#c62828";
+      pesanLogin.textContent = "Gagal mendaftar: " + error.message;
+    });
+});
+
+tombolLupaSandi.addEventListener("click", function() {
+  var email = inputEmail.value.trim();
+  if (email === "") {
+    pesanLogin.style.color = "#c62828";
+    pesanLogin.textContent = "Ketik alamat email Anda di kolom atas terlebih dahulu, lalu klik Lupa Kata Sandi.";
+    return;
+  }
+
+  pesanLogin.style.color = "#54656f";
+  pesanLogin.textContent = "Mengirim link atur ulang kata sandi...";
+  auth.sendPasswordResetEmail(email)
+    .then(function() {
+      pesanLogin.style.color = "#008069";
+      pesanLogin.textContent = "Link reset kata sandi sudah dikirim ke " + email + ". Silakan cek kotak masuk atau folder Spam.";
+    })
+    .catch(function(error) {
+      pesanLogin.style.color = "#c62828";
+      pesanLogin.textContent = "Gagal mengirim reset sandi: " + error.message;
+    });
+});
+
+tombolCekVerifikasi.addEventListener("click", function() {
+  var userSekarang = auth.currentUser;
+  if (!userSekarang) return;
+  pesanVerifikasi.style.color = "#54656f";
+  pesanVerifikasi.textContent = "Memeriksa status verifikasi...";
+  userSekarang.reload().then(function() {
+    if (auth.currentUser && auth.currentUser.emailVerified) {
+      pesanVerifikasi.textContent = "";
+      periksaStatusMasukUser(auth.currentUser);
+    } else {
+      pesanVerifikasi.style.color = "#c62828";
+      pesanVerifikasi.textContent = "Email belum terverifikasi. Pastikan Anda sudah menekan tautan di dalam email.";
+    }
+  });
+});
+
+tombolKirimUlangVerifikasi.addEventListener("click", function() {
+  var userSekarang = auth.currentUser;
+  if (!userSekarang) return;
+  userSekarang.sendEmailVerification()
+    .then(function() {
+      pesanVerifikasi.style.color = "#008069";
+      pesanVerifikasi.textContent = "Tautan verifikasi baru telah dikirim ke email Anda.";
+    })
+    .catch(function(error) {
+      pesanVerifikasi.style.color = "#c62828";
+      pesanVerifikasi.textContent = "Gagal mengirim ulang: " + error.message;
+    });
+});
+
+tombolSimpanNomor.addEventListener("click", function() {
+  var userSekarang = auth.currentUser;
+  if (!userSekarang) return;
+
+  var nomorRapi = rapikanNomorHp(inputKlaimNomor.value);
+  var namaAwal = inputKlaimNama.value.trim();
+
+  if (!validasiNomorIndonesia(nomorRapi)) {
+    pesanKlaim.style.color = "#c62828";
+    pesanKlaim.textContent = "Nomor HP tidak valid. Gunakan awalan +628, 628, atau 08 (10–14 digit).";
+    return;
+  }
+
+  pesanKlaim.style.color = "#54656f";
+  pesanKlaim.textContent = "Memeriksa ketersediaan nomor HP...";
+
+  database.ref("nomor_ke_uid/" + nomorRapi).once("value")
+    .then(function(snapshot) {
+      if (snapshot.exists() && snapshot.val() !== userSekarang.uid) {
+        pesanKlaim.style.color = "#c62828";
+        pesanKlaim.textContent = "Nomor HP ini sudah terdaftar pada akun lain.";
+        return;
+      }
+
+      var updates = {};
+      updates["nomor_ke_uid/" + nomorRapi] = userSekarang.uid;
+      updates["uid_ke_nomor/" + userSekarang.uid] = nomorRapi;
+
+      database.ref().update(updates)
+        .then(function() {
+          var dataProfilAwal = { nomor: nomorRapi };
+          if (namaAwal !== "") {
+            dataProfilAwal.nama = namaAwal;
+          }
+          return database.ref("profil/" + nomorRapi).update(dataProfilAwal);
+        })
+        .then(function() {
+          pesanKlaim.textContent = "";
+          inputKlaimNomor.value = "";
+          inputKlaimNama.value = "";
+          masukKeRuangUtama(nomorRapi);
+        })
+        .catch(function(error) {
+          pesanKlaim.style.color = "#c62828";
+          pesanKlaim.textContent = "Gagal menyimpan nomor HP: " + error.message;
+        });
+    });
+});
+
+function keluarDariAplikasi() {
+  hentikanKameraQr();
+  if (nomorHpSaya !== "") {
+    var kunciTokenLama = localStorage.getItem("ngobrolyuk_fcm_token_key");
+    if (kunciTokenLama) {
+      database.ref("fcm_tokens/" + nomorHpSaya + "/" + kunciTokenLama).remove().catch(function() {});
+      localStorage.removeItem("ngobrolyuk_fcm_token_key");
+    }
+
+    aturStatusMengetik(false);
+    database.ref("status_user/" + nomorHpSaya).set({
+      online: false,
+      terakhir: firebase.database.ServerValue.TIMESTAMP
+    }).then(function() {
+      auth.signOut();
+    }).catch(function() {
+      auth.signOut();
+    });
+  } else {
+    auth.signOut();
+  }
+}
+
+tombolKeluar.addEventListener("click", keluarDariAplikasi);
+tombolKeluarVerifikasi.addEventListener("click", keluarDariAplikasi);
+tombolKeluarKlaim.addEventListener("click", keluarDariAplikasi);
+
+// 12. Pengaturan Nama, Deskripsi Suasana Hati, & Foto Profil HD (Klik Foto Profil Membesar)
+var fotoProfilSaya = document.querySelector("#foto-profil-saya");
+var infoNomorSaya = document.querySelector("#info-nomor-saya");
+var inputFotoProfil = document.querySelector("#input-foto-profil");
+var tombolSimpanProfil = document.querySelector("#tombol-simpan-profil");
+var statusProfil = document.querySelector("#status-profil");
+var fotoProfilSementara = "";
+
+if (fotoProfilSaya) {
+  fotoProfilSaya.addEventListener("click", function() {
+    bukaPratinjauFoto(this.src, "Foto Profil Saya", false, "");
+  });
+}
+
+inputFotoProfil.addEventListener("change", function() {
+  var file = this.files[0];
+  if (!file) {
+    return;
+  }
+
+  var pembaca = new FileReader();
+  pembaca.onload = function(e) {
+    var gambar = new Image();
+    gambar.onload = function() {
+      var ukuran = 640;
+      var kanvas = document.createElement("canvas");
+      kanvas.width = ukuran;
+      kanvas.height = ukuran;
+      var konteks = kanvas.getContext("2d");
+      konteks.drawImage(gambar, 0, 0, ukuran, ukuran);
+      fotoProfilSementara = kanvas.toDataURL("image/jpeg", 0.88);
+      fotoProfilSaya.src = fotoProfilSementara;
+      statusProfil.textContent = "Foto HD siap disimpan. Klik Simpan Profil.";
+    };
+    gambar.src = e.target.result;
+  };
+  pembaca.readAsDataURL(file);
+});
+
+tombolSimpanProfil.addEventListener("click", function() {
+  if (nomorHpSaya === "") {
+    return;
+  }
+
+  var namaBaru = inputNama.value.trim();
+  if (namaBaru === "") {
+    namaBaru = nomorHpSaya;
+  }
+  var deskripsiBaru = inputDeskripsiProfil ? inputDeskripsiProfil.value.trim() : "";
+
+  database.ref("profil/" + nomorHpSaya).set({
+    nomor: nomorHpSaya,
+    nama: namaBaru,
+    deskripsi: deskripsiBaru,
+    foto: fotoProfilSementara
+  }).then(function() {
+    statusProfil.textContent = "Profil & deskripsi berhasil disimpan!";
+  });
+});
+
+function muatProfilSaya() {
+  infoNomorSaya.textContent = "Nomor: " + nomorHpSaya;
+  fotoProfilSementara = "";
+  fotoProfilSaya.src = avatarDefault;
+  inputNama.value = "";
+  if (inputDeskripsiProfil) inputDeskripsiProfil.value = "";
+
+  database.ref("profil/" + nomorHpSaya).once("value", function(snapshot) {
+    var dataProfil = snapshot.val();
+    if (dataProfil) {
+      inputNama.value = dataProfil.nama || "";
+      if (inputDeskripsiProfil) inputDeskripsiProfil.value = dataProfil.deskripsi || "";
+      if (dataProfil.foto) {
+        fotoProfilSementara = dataProfil.foto;
+        fotoProfilSaya.src = dataProfil.foto;
+      }
+    }
+  });
+}
+
+function mulaiSinkronisasiData() {
+  database.ref(".info/connected").on("value", function(snapshot) {
+    if (snapshot.val() === true && nomorHpSaya !== "") {
+      var refStatusSaya = database.ref("status_user/" + nomorHpSaya);
+      refStatusSaya.onDisconnect().set({
+        online: false,
+        terakhir: firebase.database.ServerValue.TIMESTAMP
+      });
+      refStatusSaya.set({
+        online: true,
+        terakhir: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+  });
+
+  database.ref("status_user").on("value", function(snapshot) {
+    semuaStatus = snapshot.val() || {};
+    perbaruiHeaderObrolan();
+  });
+
+  database.ref("profil").on("value", function(snapshot) {
+    semuaProfil = snapshot.val() || {};
+    renderDaftarKontak();
+    perbaruiHeaderObrolan();
+    perbaruiBannerKontakAsing();
+    tampilkanPesan();
+  });
+
+  database.ref("blokir_user/" + nomorHpSaya).on("value", function(snapshot) {
+    daftarBlokirSaya = snapshot.val() || {};
+    renderDaftarBlokir();
+    renderDaftarKontak();
+    perbaruiHeaderObrolan();
+    perbaruiBannerKontakAsing();
+  });
+
+  database.ref("kontak_user/" + nomorHpSaya).on("value", function(snapshot) {
+    var dataKontak = snapshot.val() || {};
+    daftarNomorKontak = Object.keys(dataKontak);
+    namaKontakLokal = {};
+    favoritKontakLokal = {};
+    statusDisimpanSaya = {};
+
+    for (var i = 0; i < daftarNomorKontak.length; i++) {
+      var no = daftarNomorKontak[i];
+      var itemK = dataKontak[no] || {};
+      if (itemK.namaSimpanan) {
+        namaKontakLokal[no] = itemK.namaSimpanan;
+      }
+      if (itemK.favorit) {
+        favoritKontakLokal[no] = true;
+      }
+      if (itemK.disimpan || itemK.namaSimpanan) {
+        statusDisimpanSaya[no] = true;
+      }
+      dengarkanRuangChat(no);
+      pantauSimpanBalikTeman(no);
+    }
+
+    renderDaftarKontak();
+    perbaruiHeaderObrolan();
+    perbaruiBannerKontakAsing();
+    tampilkanPesan();
+  });
+
+  database.ref("grup_user/" + nomorHpSaya).on("value", function(snapshot) {
+    dataGrupSaya = snapshot.val() || {};
+    var daftarIdGrup = Object.keys(dataGrupSaya);
+    for (var j = 0; j < daftarIdGrup.length; j++) {
+      dengarkanRuangGrup(daftarIdGrup[j]);
+    }
+    renderDaftarKontak();
+    perbaruiHeaderObrolan();
+    if (modalInfoGrup && modalInfoGrup.style.display === "flex") {
+      renderModalInfoGrup();
+    }
+    tampilkanPesan();
+  });
+
+  var pendingInvite = localStorage.getItem("pending_grup_invite");
+  if (pendingInvite) {
+    localStorage.removeItem("pending_grup_invite");
+    prosesGabungGrupDariUndangan(pendingInvite);
+  }
+
+  var pendingKontak = localStorage.getItem("pending_kontak_invite");
+  if (pendingKontak) {
+    localStorage.removeItem("pending_kontak_invite");
+    var noTautan = rapikanNomorHp(pendingKontak);
+    if (validasiNomorIndonesia(noTautan)) {
+      simpanDanBukaKontakDariTautan(noTautan);
+    }
+  }
+
+  var pendingBukaChat = localStorage.getItem("pending_buka_chat");
+  if (pendingBukaChat) {
+    localStorage.removeItem("pending_buka_chat");
+    try {
+      var infoBuka = JSON.parse(pendingBukaChat);
+      if (infoBuka && infoBuka.id) {
+        bukaObrolanDariTarget(infoBuka.id, infoBuka.tipe || "pribadi");
+      }
+    } catch (e) {}
+  }
+}
+
+function sembunyikanSemuaLayar() {
+  halamanLogin.style.display = "none";
+  halamanVerifikasiEmail.style.display = "none";
+  halamanKlaimNomor.style.display = "none";
+  panelDaftarChat.style.display = "none";
+  panelRuangObrolan.style.display = "none";
+}
+
+function masukKeRuangUtama(nomorTerdaftar) {
+  nomorHpSaya = nomorTerdaftar;
+  sembunyikanSemuaLayar();
+  panelDaftarChat.style.display = "";
+  panelRuangObrolan.style.display = "";
+  muatProfilSaya();
+  mulaiSinkronisasiData();
+  inisialisasiIzinNotifikasiLangsung();
+  daftarkanTokenFcmPerangkat();
+  perbaruiHeaderObrolan();
+  perbaruiBannerKontakAsing();
+  tampilkanPesan();
+}
+
+function periksaStatusMasukUser(user) {
+  if (!user.emailVerified) {
+    sembunyikanSemuaLayar();
+    teksEmailVerifikasi.textContent = user.email || "";
+    halamanVerifikasiEmail.style.display = "flex";
+    return;
+  }
+
+  database.ref("uid_ke_nomor/" + user.uid).once("value")
+    .then(function(snapshot) {
+      var nomorTersimpan = snapshot.val();
+      if (nomorTersimpan) {
+        masukKeRuangUtama(nomorTersimpan);
+      } else {
+        sembunyikanSemuaLayar();
+        inputKlaimNama.value = user.displayName || "";
+        halamanKlaimNomor.style.display = "flex";
+      }
+    });
+}
+
+auth.onAuthStateChanged(function(user) {
+  if (user) {
+    periksaStatusMasukUser(user);
+  } else {
+    nomorHpSaya = "";
+    kontakAktif = "";
+    tipeObrolanAktif = "pribadi";
+    pantauMengetikLawan("");
+    pantauStatusDiblokirLawan("");
+    daftarNomorKontak = [];
+    namaKontakLokal = {};
+    favoritKontakLokal = {};
+    statusDisimpanSaya = {};
+    statusDisimpanTeman = {};
+    listenerSimpanTeman = {};
+    daftarBlokirSaya = {};
+    dataGrupSaya = {};
+    pesanPerRuang = {};
+    listenerRuangAktif = {};
+    muatAwalRuang = {};
+    idPesanTerakhirNotif = {};
+    document.body.classList.remove("mode-chat-hp");
+    sembunyikanSemuaLayar();
+    halamanLogin.style.display = "flex";
+  }
+});
+
+// === INTEGRASI PUSH NOTIFICATION NATIVE ANDROID (CAPACITOR) ===
+(function() {
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) {
+    return;
+  }
+  var PushNotifications = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+  if (!PushNotifications) return;
+
+  var nativeTokenTerakhir = "";
+
+  function ambilNomorUserAktif() {
+    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.phoneNumber) {
+      return firebase.auth().currentUser.phoneNumber;
+    }
+    var teksBody = document.body ? document.body.innerText : "";
+    var cocok = teksBody.match(/Nomor:\s*(\+62\d+)/);
+    return cocok ? cocok[1] : "";
+  }
+
+  function simpanTokenNativeKeDb(tokenStr) {
+    if (!tokenStr) return;
+    nativeTokenTerakhir = tokenStr;
+    var nomor = ambilNomorUserAktif();
+    if (!nomor) return;
+
+    var keyPerangkat = "native_" + tokenStr.slice(-18).replace(/[^a-zA-Z0-9]/g, "");
+    var urlSimpan = DB_URL + "/fcm_tokens/" + encodeURIComponent(nomor) + "/" + keyPerangkat + ".json";
+    fetch(urlSimpan, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: tokenStr,
+        platform: "android-native",
+        updatedAt: Date.now()
+      })
+    }).catch(function() {});
+  }
+
+  PushNotifications.addListener("registration", function(token) {
+    if (token && token.value) {
+      simpanTokenNativeKeDb(token.value);
+    }
+  });
+
+  PushNotifications.addListener("pushNotificationActionPerformed", function(action) {
+    var data = (action && action.notification && action.notification.data) ? action.notification.data : {};
+    if (data.targetId) {
+      window.location.href = "/?buka_chat=" + encodeURIComponent(data.targetId) + "&tipe=" + encodeURIComponent(data.targetTipe || "pribadi");
+    }
+  });
+
+  PushNotifications.requestPermissions().then(function(result) {
+    if (result && result.receive === "granted") {
+      PushNotifications.register();
+    }
+  }).catch(function() {});
+
+  setInterval(function() {
+    if (nativeTokenTerakhir) {
+      simpanTokenNativeKeDb(nativeTokenTerakhir);
+    }
+  }, 10000);
+})();
