@@ -3162,7 +3162,7 @@ if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Pus
 
 // === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
 (function() {
-  var VERSI_APLIKASI_SAAT_INI = "1.0.0"; // Ubah angka ini setiap kali merilis versi baru di APK/Web
+  var VERSI_APLIKASI_SAAT_INI = "1.1.2"; // Ubah angka ini setiap kali merilis versi baru di APK/Web
   var dataUpdateServer = null;
 
   var tombolCekUpdate = document.querySelector("#tombol-cek-update");
