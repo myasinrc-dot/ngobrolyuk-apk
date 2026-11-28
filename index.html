@@ -7,7 +7,7 @@
   <title>NgobrolYuk</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
   <!-- Konfigurasi PWA & Notifikasi iOS/Android -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#008069">
@@ -160,6 +160,10 @@
         <h3>Pilih Kontak</h3>
         <small id="subjudul-nomor">Tambah kontak lalu pilih untuk mulai chat</small>
       </div>
+      <div id="tombol-panggilan-header" style="display: none; gap: 6px; align-items: center;">
+        <button type="button" id="tombol-telepon-suara" title="Telepon Suara">📞</button>
+        <button type="button" id="tombol-video-call" title="Video Call">📹</button>
+      </div>
     </div>
 
     <div id="aksi-obrolan">
@@ -190,8 +194,13 @@
       <input type="file" id="input-foto-chat" accept="image/*" style="display: none;">
       <button type="button" id="tombol-kamera-chat" title="Ambil Foto Langsung dari Kamera">📸</button>
       <button type="button" id="tombol-pilih-foto" title="Pilih Foto dari Galeri (1x Lihat)">🖼️</button>
+      <div id="indikator-rekam-vn" style="display: none; flex: 1; align-items: center; justify-content: space-between; background: #fff3f3; border: 1px solid #ffcdd2; border-radius: 20px; padding: 6px 14px; font-size: 13px;">
+        <span style="color: #d32f2f; font-weight: bold;">🔴 <span id="timer-rekam-vn">00:00</span></span>
+        <span id="teks-geser-batal-vn" style="color: #667781;">◀ Geser kiri untuk batal</span>
+      </div>
       <input type="text" id="input-pesan" placeholder="Ketik pesan...">
       <button type="button" id="tombol-kirim">Kirim</button>
+      <button type="button" id="tombol-voice-note" title="Tahan untuk rekam Voice Note, geser kiri untuk batal">🎤</button>
     </div>
   </div>
 
@@ -396,22 +405,50 @@
   </div>
 
   <!-- MODAL KAMERA REAL PENUH (TANPA CROP) UNTUK CHAT -->
-<div id="modal-kamera-chat" class="lapisan-modal" style="display: none; background: #000; padding: 0;">
-  <div style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; background: #000;">
-    <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; color: #fff; background: rgba(0,0,0,0.6);">
-      <strong>📸 Kamera NgobrolYukk (Asli Tanpa Crop)</strong>
-      <button type="button" id="tombol-tutup-kamera-chat" class="tombol-tutup-modal">×</button>
-    </div>
-    <div style="flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-      <video id="video-kamera-chat" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: contain;"></video>
-      <canvas id="kanvas-kamera-chat" style="display: none;"></canvas>
-    </div>
-    <div style="display: flex; justify-content: space-around; align-items: center; padding: 18px; background: rgba(0,0,0,0.75);">
-      <button type="button" id="tombol-balik-kamera-chat" class="tombol-sekunder">🔄 Putar Kamera</button>
-      <button type="button" id="tombol-jepret-kamera-chat" style="background: #25d366; color: #fff; padding: 14px 26px; font-size: 16px;">⚪ Ambil Foto</button>
+  <div id="modal-kamera-chat" class="lapisan-modal" style="display: none; background: #000; padding: 0;">
+    <div style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; background: #000;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; color: #fff; background: rgba(0,0,0,0.6);">
+        <strong>📸 Kamera NgobrolYukk (Asli Tanpa Crop)</strong>
+        <button type="button" id="tombol-tutup-kamera-chat" class="tombol-tutup-modal">×</button>
+      </div>
+      <div style="flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+        <video id="video-kamera-chat" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: contain;"></video>
+        <canvas id="kanvas-kamera-chat" style="display: none;"></canvas>
+      </div>
+      <div style="display: flex; justify-content: space-around; align-items: center; padding: 18px; background: rgba(0,0,0,0.75);">
+        <button type="button" id="tombol-balik-kamera-chat" class="tombol-sekunder">🔄 Putar Kamera</button>
+        <button type="button" id="tombol-jepret-kamera-chat" style="background: #25d366; color: #fff; padding: 14px 26px; font-size: 16px;">⚪ Ambil Foto</button>
+      </div>
     </div>
   </div>
-</div>
+
+  <!-- LAYAR PANGGILAN SUARA & VIDEO CALL ALA WHATSAPP -->
+  <div id="layar-panggilan-wa" style="display: none;">
+    <div class="wadah-video-call">
+      <video id="video-lawan-call" autoplay playsinline style="display: none;"></video>
+      <video id="video-saya-call" autoplay muted playsinline style="display: none;"></video>
+    </div>
+
+    <div class="info-panggilan-atas">
+      <img id="foto-lawan-call" src="" alt="Foto Panggilan">
+      <h2 id="nama-lawan-call">Memanggil...</h2>
+      <p id="status-panggilan-call">Menghubungkan...</p>
+    </div>
+
+    <!-- Kontrol Panggilan Masuk (Terima / Tolak) -->
+    <div id="kontrol-panggilan-masuk" class="baris-kontrol-call" style="display: none;">
+      <button type="button" id="tombol-tolak-call" class="btn-call merah" title="Tolak Panggilan">📵<span>Tolak</span></button>
+      <button type="button" id="tombol-terima-call" class="btn-call hijau" title="Terima Panggilan">📞<span>Terima</span></button>
+    </div>
+
+    <!-- Kontrol Panggilan Aktif / Keluar -->
+    <div id="kontrol-panggilan-aktif" class="baris-kontrol-call" style="display: none;">
+      <button type="button" id="tombol-ganti-kamera-call" class="btn-call abu" style="display: none;" title="Balik Kamera">🔄<span>Kamera</span></button>
+      <button type="button" id="tombol-toggle-cam-call" class="btn-call abu" style="display: none;" title="Matikan/Nyalakan Video">📷<span>Video</span></button>
+      <button type="button" id="tombol-mute-call" class="btn-call abu" title="Bisukan Mikrofon">🎙️<span>Mute</span></button>
+      <button type="button" id="tombol-akhiri-call" class="btn-call merah" title="Akhiri Panggilan">📵<span>Akhiri</span></button>
+    </div>
+  </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -419,7 +456,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=28"></script>
+  <script src="script.js?v=29"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
