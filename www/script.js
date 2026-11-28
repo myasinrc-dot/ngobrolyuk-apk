@@ -3162,7 +3162,7 @@ auth.onAuthStateChanged(function(user) {
 
 // === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
 (function() {
-  var VERSI_APLIKASI_SAAT_INI = "1.1.4"; // Cadangan jika dibuka lewat browser web
+  var VERSI_APLIKASI_SAAT_INI = "1.1.5"; // Cadangan jika dibuka lewat browser web
   var dataUpdateServer = null;
 
   var tombolCekUpdate = document.querySelector("#tombol-cek-update");
@@ -3177,16 +3177,6 @@ auth.onAuthStateChanged(function(user) {
   var infoVersiTerbaru = document.querySelector("#info-versi-terbaru");
   var catatanRilisUpdate = document.querySelector("#catatan-rilis-update");
   var tombolMulaiUpdateModal = document.querySelector("#tombol-mulai-update-modal");
-
-  // Baca otomatis versi asli APK dari sistem Android (build.gradle -> versionName)
-  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.getInfo === "function") {
-    window.Capacitor.Plugins.App.getInfo().then(function(infoApp) {
-      if (infoApp && infoApp.version) {
-        VERSI_APLIKASI_SAAT_INI = infoApp.version;
-        perbaruiTampilanUpdate(dataUpdateServer);
-      }
-    }).catch(function() {});
-  }
 
   function bandingkanVersi(vLokal, vServer) {
     var a = String(vLokal || "0").split(".").map(Number);
