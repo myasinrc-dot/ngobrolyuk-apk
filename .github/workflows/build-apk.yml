@@ -33,14 +33,52 @@ jobs:
       - name: Beri izin eksekusi Gradle
         run: chmod +x android/gradlew
 
-      - name: Rakit file APK
-        run: cd android && ./gradlew assembleDebug
+      - name: Siapkan Keystore Rilis
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/release.jks
 
-      - name: Cetak SHA-1 Debug
-        run: keytool -list -v -keystore ~/.config/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -i "SHA1:" || true
+      - name: Rakit & Tandatangani Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=$PWD/app/release.jks \
+            -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD \
+            -Pandroid.injected.signing.key.alias=$KEY_ALIAS \
+            -Pandroid.injected.signing.key.password=$KEY_PASSWORD
+
+          APK_DIR="app/build/outputs/apk/release"
+          UNSIGNED_APK=$(find "$APK_DIR" -name "*-unsigned.apk" | head -n 1)
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+
+          if [ -n "$UNSIGNED_APK" ]; then
+            "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$APK_DIR/aligned.apk"
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks app/release.jks \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out "$APK_DIR/NgobrolYukk-release-signed.apk" \
+              "$APK_DIR/aligned.apk"
+          else
+            SIGNED_APK=$(find "$APK_DIR" -name "*.apk" | head -n 1)
+            cp "$SIGNED_APK" "$APK_DIR/NgobrolYukk-release-signed.apk"
+          fi
+
+      - name: Cetak SHA-1 Keystore Rilis
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          keytool -list -v -keystore android/app/release.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | grep -i "SHA1:" || true
 
       - name: Unggah hasil APK
         uses: actions/upload-artifact@v4
         with:
           name: NgobrolYuk-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/NgobrolYukk-release-signed.apk
