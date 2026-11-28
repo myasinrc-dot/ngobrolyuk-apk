@@ -3136,16 +3136,16 @@ auth.onAuthStateChanged(function(user) {
     }
   });
 
-if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
-  window.Capacitor.Plugins.PushNotifications.createChannel({
-    id: "pesan_masuk_v2",
-    name: "Pesan Masuk",
-    description: "Notifikasi pesan masuk NgobrolYuk",
-    importance: 5,
-    visibility: 1,
-    vibration: true
-  }).catch(function () {});
-}
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
+    window.Capacitor.Plugins.PushNotifications.createChannel({
+      id: "pesan_masuk_v2",
+      name: "Pesan Masuk",
+      description: "Notifikasi pesan masuk NgobrolYuk",
+      importance: 5,
+      visibility: 1,
+      vibration: true
+    }).catch(function () {});
+  }
 
   PushNotifications.requestPermissions().then(function(result) {
     if (result && result.receive === "granted") {
@@ -3162,7 +3162,7 @@ if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Pus
 
 // === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
 (function() {
-  var VERSI_APLIKASI_SAAT_INI = "1.1.2"; // Ubah angka ini setiap kali merilis versi baru di APK/Web
+  var VERSI_APLIKASI_SAAT_INI = "1.1.2"; // Cadangan jika dibuka lewat browser web
   var dataUpdateServer = null;
 
   var tombolCekUpdate = document.querySelector("#tombol-cek-update");
@@ -3177,6 +3177,16 @@ if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Pus
   var infoVersiTerbaru = document.querySelector("#info-versi-terbaru");
   var catatanRilisUpdate = document.querySelector("#catatan-rilis-update");
   var tombolMulaiUpdateModal = document.querySelector("#tombol-mulai-update-modal");
+
+  // Baca otomatis versi asli APK dari sistem Android (build.gradle -> versionName)
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.getInfo === "function") {
+    window.Capacitor.Plugins.App.getInfo().then(function(infoApp) {
+      if (infoApp && infoApp.version) {
+        VERSI_APLIKASI_SAAT_INI = infoApp.version;
+        perbaruiTampilanUpdate(dataUpdateServer);
+      }
+    }).catch(function() {});
+  }
 
   function bandingkanVersi(vLokal, vServer) {
     var a = String(vLokal || "0").split(".").map(Number);
