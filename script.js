@@ -3266,7 +3266,19 @@ auth.onAuthStateChanged(function(user) {
 
 // === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
 (function() {
-  var VERSI_APLIKASI_SAAT_INI = "1.1.6"; // Otomatis disinkronkan oleh node sync-versi.js
+  var VERSI_FALLBACK_WEB = "1.1.6";
+
+  function bacaVersiAplikasiTerpasang() {
+    try {
+      if (window.NgobrolYukNative && typeof window.NgobrolYukNative.getVersionName === "function") {
+        var vApk = String(window.NgobrolYukNative.getVersionName() || "").trim();
+        if (vApk) return vApk;
+      }
+    } catch (e) {}
+    return VERSI_FALLBACK_WEB;
+  }
+
+  var VERSI_APLIKASI_SAAT_INI = bacaVersiAplikasiTerpasang();
   var dataUpdateServer = null;
 
   var tombolCekUpdate = document.querySelector("#tombol-cek-update");
@@ -3312,6 +3324,7 @@ auth.onAuthStateChanged(function(user) {
   }
 
   function perbaruiTampilanUpdate(info) {
+    VERSI_APLIKASI_SAAT_INI = bacaVersiAplikasiTerpasang();
     dataUpdateServer = info;
     if (statusVersiSekarang) {
       statusVersiSekarang.innerHTML = "Versi aplikasi Anda saat ini: <strong>" + VERSI_APLIKASI_SAAT_INI + "</strong>";

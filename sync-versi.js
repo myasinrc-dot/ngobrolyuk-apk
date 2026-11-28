@@ -10,11 +10,11 @@ if (!match) {
 }
 const versi = match[1];
 
-// 2. Perbarui variabel versi di script.js
+// 2. Perbarui versi fallback web di script.js (APK tetap membaca getVersionName() secara dinamis)
 let script = fs.readFileSync("script.js", "utf8");
 script = script.replace(
-  /var VERSI_APLIKASI_SAAT_INI\s*=\s*["'][^"']*["'];/,
-  'var VERSI_APLIKASI_SAAT_INI = "' + versi + '";'
+  /(var VERSI_FALLBACK_WEB\s*=\s*["'])[^"']*(['"])/,
+  "$1" + versi + "$2"
 );
 fs.writeFileSync("script.js", script);
 

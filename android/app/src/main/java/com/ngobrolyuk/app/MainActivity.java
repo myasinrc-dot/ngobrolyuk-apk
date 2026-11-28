@@ -1,9 +1,11 @@
 package com.ngobrolyuk.app;
 
 import android.Manifest;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -19,11 +21,13 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mintaSemuaIzinOtomatis();
+        daftarkanBridgeVersiApk();
     }
 
     @Override
     public void onStart() {
         super.onStart();
+        daftarkanBridgeVersiApk();
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
             WebSettings settings = webView.getSettings();
@@ -37,6 +41,30 @@ public class MainActivity extends BridgeActivity {
                     runOnUiThread(() -> request.grant(request.getResources()));
                 }
             });
+        }
+    }
+
+    private void daftarkanBridgeVersiApk() {
+        try {
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            final String appVersionName = pInfo.versionName != null ? pInfo.versionName : "";
+            final int appVersionCode = pInfo.versionCode;
+
+            if (this.bridge != null && this.bridge.getWebView() != null) {
+                this.bridge.getWebView().addJavascriptInterface(new Object() {
+                    @JavascriptInterface
+                    public String getVersionName() {
+                        return appVersionName;
+                    }
+
+                    @JavascriptInterface
+                    public int getVersionCode() {
+                        return appVersionCode;
+                    }
+                }, "NgobrolYukNative");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
