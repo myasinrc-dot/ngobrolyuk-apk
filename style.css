@@ -583,18 +583,6 @@ hr {
   border-radius: 10px;
 }
 
-#tombol-kembali {
-  display: none;
-  background-color: #008069;
-  color: #ffffff;
-  border: none;
-  border-radius: 20px;
-  padding: 6px 12px;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
 #foto-lawan {
   width: 42px;
   height: 42px;
@@ -1120,6 +1108,22 @@ hr {
   border-radius: 8px;
 }
 
+#video-scanner-qr {
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  background-color: #000000;
+}
+
+#tombol-kamera-chat {
+  width: auto;
+  padding: 10px 12px;
+  font-size: 16px;
+  background-color: #ffffff;
+  color: #333333;
+  flex-shrink: 0;
+}
+
 /* TAMPILAN LAYAR PENUH HP */
 @media (max-width: 768px) {
   body {
@@ -1156,9 +1160,5 @@ hr {
   body.mode-chat-hp #ruang-obrolan {
     display: flex;
     flex-direction: column;
-  }
-
-  #tombol-kembali {
-    display: inline-block;
   }
 }

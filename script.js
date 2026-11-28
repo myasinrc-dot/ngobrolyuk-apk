@@ -1,5 +1,5 @@
 var FCM_VAPID_KEY = "BPS9ssXZdfxnbm2iO461Cf_EiNuxlFF368zcsoUuu5RoSegu7GPHHQW-oPQmR2qG_bFWBzQsTfPlNuPdpRPdniI";
-var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push.myasinrc.workers.dev";
+var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push-vercel.vercel.app/api/send";
 
 // 0. Menghubungkan aplikasi ke Firebase
 var firebaseConfig = {
@@ -2608,11 +2608,29 @@ tombolLoginGoogle.addEventListener("click", function() {
   pesanLogin.style.color = "#54656f";
   pesanLogin.textContent = "Membuka jendela masuk Google...";
 
-  var isNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+  var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   var GoogleAuthPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth;
 
-  if (isNative && GoogleAuthPlugin) {
-    GoogleAuthPlugin.signIn()
+  if (isNative) {
+    if (!GoogleAuthPlugin) {
+      pesanLogin.style.color = "#c62828";
+      pesanLogin.textContent = "Plugin GoogleAuth belum terpasang di APK. Pastikan APK terbaru dari GitHub sudah diinstal.";
+      return;
+    }
+
+    Promise.resolve()
+      .then(function() {
+        if (typeof GoogleAuthPlugin.initialize === "function") {
+          return GoogleAuthPlugin.initialize({
+            clientId: "545703348184-sgo7lvq1a92379jueh1mefa7gp91loqk.apps.googleusercontent.com",
+            scopes: ["profile", "email"],
+            grantOfflineAccess: true
+          });
+        }
+      })
+      .then(function() {
+        return GoogleAuthPlugin.signIn();
+      })
       .then(function(googleUser) {
         var idToken = googleUser && googleUser.authentication && googleUser.authentication.idToken;
         if (!idToken) {
@@ -2626,7 +2644,8 @@ tombolLoginGoogle.addEventListener("click", function() {
       })
       .catch(function(error) {
         pesanLogin.style.color = "#c62828";
-        pesanLogin.textContent = "Gagal masuk dengan Google: " + (error && error.message ? error.message : error);
+        var kodeErr = error && error.code ? " [" + error.code + "]" : "";
+        pesanLogin.textContent = "Gagal masuk dengan Google" + kodeErr + ": " + (error && error.message ? error.message : JSON.stringify(error));
       });
   } else {
     var provider = new firebase.auth.GoogleAuthProvider();
@@ -3117,6 +3136,17 @@ auth.onAuthStateChanged(function(user) {
     }
   });
 
+if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
+  window.Capacitor.Plugins.PushNotifications.createChannel({
+    id: "pesan_masuk_v2",
+    name: "Pesan Masuk",
+    description: "Notifikasi pesan masuk NgobrolYuk",
+    importance: 5,
+    visibility: 1,
+    vibration: true
+  }).catch(function () {});
+}
+
   PushNotifications.requestPermissions().then(function(result) {
     if (result && result.receive === "granted") {
       PushNotifications.register();
@@ -3128,4 +3158,268 @@ auth.onAuthStateChanged(function(user) {
       simpanTokenNativeKeDb(nativeTokenTerakhir);
     }
   }, 10000);
+})();
+
+// === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
+(function() {
+  var VERSI_APLIKASI_SAAT_INI = "1.0.0"; // Ubah angka ini setiap kali merilis versi baru di APK/Web
+  var dataUpdateServer = null;
+
+  var tombolCekUpdate = document.querySelector("#tombol-cek-update");
+  var bannerUpdate = document.querySelector("#banner-update-aplikasi");
+  var judulBannerUpdate = document.querySelector("#judul-banner-update");
+  var ketBannerUpdate = document.querySelector("#ket-banner-update");
+  var tombolJalankanUpdate = document.querySelector("#tombol-jalankan-update");
+
+  var modalUpdate = document.querySelector("#modal-update-aplikasi");
+  var tombolTutupModalUpdate = document.querySelector("#tombol-tutup-modal-update");
+  var statusVersiSekarang = document.querySelector("#status-versi-sekarang");
+  var infoVersiTerbaru = document.querySelector("#info-versi-terbaru");
+  var catatanRilisUpdate = document.querySelector("#catatan-rilis-update");
+  var tombolMulaiUpdateModal = document.querySelector("#tombol-mulai-update-modal");
+
+  function bandingkanVersi(vLokal, vServer) {
+    var a = String(vLokal || "0").split(".").map(Number);
+    var b = String(vServer || "0").split(".").map(Number);
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var numA = a[i] || 0;
+      var numB = b[i] || 0;
+      if (numB > numA) return 1;  // Ada versi lebih baru
+      if (numB < numA) return -1;
+    }
+    return 0;
+  }
+
+  function eksekusiUpdate() {
+    if (!dataUpdateServer) {
+      window.location.reload(true);
+      return;
+    }
+    // Jika ada link APK baru (untuk update native Android)
+    if (dataUpdateServer.urlApk && dataUpdateServer.urlApk.trim() !== "") {
+      window.open(dataUpdateServer.urlApk.trim(), "_system");
+    } else {
+      // Jika hanya update tampilan/fitur web (Firebase Hosting)
+      if ("caches" in window) {
+        caches.keys().then(function(names) {
+          for (var i = 0; i < names.length; i++) caches.delete(names[i]);
+        });
+      }
+      window.location.reload(true);
+    }
+  }
+
+  function perbaruiTampilanUpdate(info) {
+    dataUpdateServer = info;
+    if (statusVersiSekarang) {
+      statusVersiSekarang.innerHTML = "Versi aplikasi Anda saat ini: <strong>" + VERSI_APLIKASI_SAAT_INI + "</strong>";
+    }
+
+    if (!info || !info.versiTerbaru) {
+      if (bannerUpdate) bannerUpdate.style.display = "none";
+      if (infoVersiTerbaru) infoVersiTerbaru.textContent = "Aplikasi sudah menggunakan versi terbaru.";
+      if (catatanRilisUpdate) catatanRilisUpdate.textContent = "";
+      if (tombolMulaiUpdateModal) tombolMulaiUpdateModal.style.display = "none";
+      return;
+    }
+
+    var adaUpdate = bandingkanVersi(VERSI_APLIKASI_SAAT_INI, info.versiTerbaru) === 1;
+    if (adaUpdate) {
+      if (tombolCekUpdate) {
+        tombolCekUpdate.textContent = "🔄 Update (Baru!)";
+        tombolCekUpdate.style.background = "#d97706";
+        tombolCekUpdate.style.color = "#fff";
+      }
+      if (bannerUpdate) {
+        judulBannerUpdate.textContent = "🚀 Update v" + info.versiTerbaru + " Tersedia!";
+        ketBannerUpdate.textContent = info.catatan || "Ketuk tombol di samping untuk memperbarui aplikasi.";
+        bannerUpdate.style.display = "flex";
+      }
+      if (infoVersiTerbaru) infoVersiTerbaru.textContent = "Tersedia Versi Baru: v" + info.versiTerbaru;
+      if (catatanRilisUpdate) catatanRilisUpdate.textContent = info.catatan || "Perbaikan performa dan fitur baru.";
+      if (tombolMulaiUpdateModal) {
+        tombolMulaiUpdateModal.textContent = info.urlApk ? "⬇️ Unduh & Instal APK v" + info.versiTerbaru : "🔄 Terapkan Update v" + info.versiTerbaru;
+        tombolMulaiUpdateModal.style.display = "block";
+      }
+    } else {
+      if (tombolCekUpdate) {
+        tombolCekUpdate.textContent = "🔄 Update";
+        tombolCekUpdate.style.background = "";
+        tombolCekUpdate.style.color = "";
+      }
+      if (bannerUpdate) bannerUpdate.style.display = "none";
+      if (infoVersiTerbaru) infoVersiTerbaru.textContent = "✅ Aplikasi Anda sudah versi terbaru (v" + VERSI_APLIKASI_SAAT_INI + ")";
+      if (catatanRilisUpdate) catatanRilisUpdate.textContent = info.catatan ? ("Catatan versi ini:\n" + info.catatan) : "";
+      if (tombolMulaiUpdateModal) tombolMulaiUpdateModal.style.display = "none";
+    }
+  }
+
+  // Pantau informasi versi terbaru secara real-time dari Firebase Realtime Database
+  database.ref("info_update_aplikasi").on("value", function(snapshot) {
+    perbaruiTampilanUpdate(snapshot.val());
+  });
+
+  if (tombolJalankanUpdate) {
+    tombolJalankanUpdate.addEventListener("click", eksekusiUpdate);
+  }
+  if (tombolMulaiUpdateModal) {
+    tombolMulaiUpdateModal.addEventListener("click", eksekusiUpdate);
+  }
+  if (tombolCekUpdate) {
+    tombolCekUpdate.addEventListener("click", function() {
+      perbaruiTampilanUpdate(dataUpdateServer);
+      if (modalUpdate) modalUpdate.style.display = "flex";
+    });
+  }
+  if (tombolTutupModalUpdate) {
+    tombolTutupModalUpdate.addEventListener("click", function() {
+      if (modalUpdate) modalUpdate.style.display = "none";
+    });
+  }
+
+  // === SINKRONISASI TOMBOL BACK HP ANDROID (CAPACITOR) ===
+  function tanganiTombolBackHp() {
+    // 1. Tutup pratinjau foto penuh jika sedang terbuka
+    if (pratinjauFotoPenuh && pratinjauFotoPenuh.style.display === "flex") {
+      tutupPratinjauFoto();
+      return true;
+    }
+    // 2. Tutup modal apa pun yang sedang terbuka
+    var daftarModal = [
+      modalPengaturanNotif,
+      modalQrSaya,
+      modalScanQr,
+      modalProfilTeman,
+      modalBlokir,
+      modalInfoGrup,
+      modalUpdate
+    ];
+    for (var i = 0; i < daftarModal.length; i++) {
+      if (daftarModal[i] && daftarModal[i].style.display === "flex") {
+        if (daftarModal[i] === modalScanQr) hentikanKameraQr();
+        daftarModal[i].style.display = "none";
+        return true;
+      }
+    }
+    // 3. Jika sedang berada di dalam ruang obrolan HP, kembali ke daftar chat
+    if (document.body.classList.contains("mode-chat-hp")) {
+      document.body.classList.remove("mode-chat-hp");
+      kontakAktif = "";
+      pantauMengetikLawan("");
+      pantauStatusDiblokirLawan("");
+      return true;
+    }
+    return false;
+  }
+
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener("backButton", function() {
+      var sudahDitangani = tanganiTombolBackHp();
+      if (!sudahDitangani) {
+        // Jika sudah di layar utama daftar chat, keluar/minimize aplikasi
+        window.Capacitor.Plugins.App.exitApp();
+      }
+    });
+  }
+})();
+
+// === KAMERA REAL PENUH (TANPA CROP) UNTUK CHAT & IZIN KAMERA OTOMATIS ===
+(function() {
+  var tombolKameraChat = document.querySelector("#tombol-kamera-chat");
+  var modalKameraChat = document.querySelector("#modal-kamera-chat");
+  var tombolTutupKameraChat = document.querySelector("#tombol-tutup-kamera-chat");
+  var tombolBalikKameraChat = document.querySelector("#tombol-balik-kamera-chat");
+  var tombolJepretKameraChat = document.querySelector("#tombol-jepret-kamera-chat");
+  var videoKameraChat = document.querySelector("#video-kamera-chat");
+  var kanvasKameraChat = document.querySelector("#kanvas-kamera-chat");
+
+  var streamKameraChat = null;
+  var modeKameraChat = "environment"; // "environment" = belakang, "user" = depan
+
+  function matikanKameraChat() {
+    if (streamKameraChat) {
+      var tracks = streamKameraChat.getTracks();
+      for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+      streamKameraChat = null;
+    }
+    if (videoKameraChat) videoKameraChat.srcObject = null;
+  }
+
+  function nyalakanKameraChat() {
+    matikanKameraChat();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("Perangkat tidak mendukung akses kamera langsung.");
+      modalKameraChat.style.display = "none";
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: modeKameraChat,
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      },
+      audio: false
+    }).then(function(stream) {
+      streamKameraChat = stream;
+      videoKameraChat.srcObject = stream;
+      videoKameraChat.play();
+    }).catch(function(err) {
+      alert("Izin kamera ditolak atau sedang dipakai aplikasi lain: " + err.message);
+      modalKameraChat.style.display = "none";
+    });
+  }
+
+  if (tombolKameraChat) {
+    tombolKameraChat.addEventListener("click", function() {
+      if (kontakAktif === "" || nomorHpSaya === "") {
+        alert("Tambahkan atau pilih kontak/grup terlebih dahulu.");
+        return;
+      }
+      modalKameraChat.style.display = "flex";
+      nyalakanKameraChat();
+    });
+  }
+
+  if (tombolBalikKameraChat) {
+    tombolBalikKameraChat.addEventListener("click", function() {
+      modeKameraChat = (modeKameraChat === "environment") ? "user" : "environment";
+      nyalakanKameraChat();
+    });
+  }
+
+  if (tombolTutupKameraChat) {
+    tombolTutupKameraChat.addEventListener("click", function() {
+      matikanKameraChat();
+      modalKameraChat.style.display = "none";
+    });
+  }
+
+  if (tombolJepretKameraChat) {
+    tombolJepretKameraChat.addEventListener("click", function() {
+      if (!videoKameraChat || !videoKameraChat.videoWidth) return;
+      // Menggunakan dimensi asli sensor kamera tanpa dipotong (tanpa crop)
+      var lebarAsli = videoKameraChat.videoWidth;
+      var tinggiAsli = videoKameraChat.videoHeight;
+      kanvasKameraChat.width = lebarAsli;
+      kanvasKameraChat.height = tinggiAsli;
+
+      var ctx = kanvasKameraChat.getContext("2d");
+      ctx.drawImage(videoKameraChat, 0, 0, lebarAsli, tinggiAsli);
+
+      var dataUrlAsli = kanvasKameraChat.toDataURL("image/jpeg", 0.92);
+      var infoDimensi = lebarAsli + "x" + tinggiAsli + " • Kamera Asli (Tanpa Crop)";
+
+      matikanKameraChat();
+      modalKameraChat.style.display = "none";
+      kirimFotoKualitasAsli(dataUrlAsli, "Kamera-NgobrolYuk-" + Date.now() + ".jpg", infoDimensi);
+    });
+  }
+
+  // Pancing izin kamera otomatis sejak awal agar tidak perlu pengaturan manual
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ video: true }).then(function(s) {
+      var t = s.getTracks();
+      for (var i = 0; i < t.length; i++) t[i].stop();
+    }).catch(function() {});
+  }
 })();

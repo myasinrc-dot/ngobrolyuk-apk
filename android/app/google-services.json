@@ -23,6 +23,14 @@
           }
         },
         {
+          "client_id": "545703348184-o2aspff292burn2j4da15ovvjokks15f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ngobrolyuk.app",
+            "certificate_hash": "dd05d089ae831da57d0fb62998fb15ddbe34c751"
+          }
+        },
+        {
           "client_id": "545703348184-sgo7lvq1a92379jueh1mefa7gp91loqk.apps.googleusercontent.com",
           "client_type": 3
         }
