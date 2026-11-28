@@ -3162,7 +3162,7 @@ auth.onAuthStateChanged(function(user) {
 
 // === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
 (function() {
-  var VERSI_APLIKASI_SAAT_INI = "1.1.3"; // Cadangan jika dibuka lewat browser web
+  var VERSI_APLIKASI_SAAT_INI = "1.1.4"; // Cadangan jika dibuka lewat browser web
   var dataUpdateServer = null;
 
   var tombolCekUpdate = document.querySelector("#tombol-cek-update");
