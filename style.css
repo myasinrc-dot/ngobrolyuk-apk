@@ -1334,28 +1334,16 @@ hr {
 
 #kontrol-panggilan-masuk button,
 #kontrol-panggilan-aktif button {
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 20px;
+  width: auto;
+  min-width: 64px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 24px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.18);
+  gap: 4px;
+  background-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
-}
-
-#kontrol-panggilan-aktif button.aktif {
-  background-color: #ffffff;
-  color: #111b21;
-}
-
-#tombol-terima-call {
-  background-color: #25d366 !important;
-}
-
-#tombol-tolak-call,
-#tombol-akhiri-call {
-  background-color: #ef4444 !important;
 }
