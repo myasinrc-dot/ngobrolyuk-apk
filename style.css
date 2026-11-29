@@ -564,31 +564,52 @@ hr {
   border-left: 1px solid #d1d7db;
 }
 
-/* PANEL KANAN: RUANG OBROLAN */
+/* PANEL KANAN: RUANG OBROLAN PERSIS WHATSAPP */
 #ruang-obrolan {
   flex: 1;
   display: flex;
   flex-direction: column;
   background-color: #efeae2;
-  padding: 12px;
+  background-image: radial-gradient(#d5cec2 1px, transparent 1px), radial-gradient(#ded7cb 1px, #efeae2 1px);
+  background-size: 36px 36px;
+  background-position: 0 0, 18px 18px;
+  padding: 0;
   box-sizing: border-box;
+  position: relative;
 }
 
 #header-obrolan {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  background-color: #ffffff;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e9edef;
+  z-index: 10;
+}
+
+#tombol-kembali,
+#tombol-menu-chat-wa {
+  background: transparent;
+  color: #111b21;
+  padding: 6px 8px;
+  font-size: 20px;
+  line-height: 1;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+#tombol-kembali:hover,
+#tombol-menu-chat-wa:hover {
   background-color: #f0f2f5;
-  padding: 10px 12px;
-  border-radius: 10px;
 }
 
 #foto-lawan {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
-  background-color: #ffffff;
+  background-color: #e9edef;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -596,6 +617,8 @@ hr {
 #header-obrolan h3 {
   margin: 0;
   font-size: 16px;
+  font-weight: 600;
+  color: #111b21;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -615,26 +638,93 @@ hr {
   font-weight: bold;
 }
 
-#aksi-obrolan {
+/* DROPDOWN TITIK TIGA KANAN ATAS */
+#dropdown-menu-chat-wa {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  padding: 6px 0;
+  min-width: 195px;
+  z-index: 999;
   display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  margin: 8px 0;
-  flex-wrap: wrap;
+  flex-direction: column;
 }
 
-#aksi-obrolan button {
-  padding: 6px 12px;
-  font-size: 12px;
+#dropdown-menu-chat-wa button {
+  background: transparent;
+  color: #111b21;
+  text-align: left;
+  border-radius: 0;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: normal;
+  width: 100%;
+}
+
+#dropdown-menu-chat-wa button:hover {
+  background-color: #f5f6f6;
+}
+
+/* HEADER AKSI SAAT CHAT DITEKAN LAMA (PERSIS GAMBAR 4) */
+#header-aksi-pesan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #ffffff;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e9edef;
+  z-index: 12;
+}
+
+.kiri-aksi-pesan {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#tombol-batal-pilih-pesan {
+  background: transparent;
+  color: #111b21;
+  font-size: 20px;
+  padding: 6px 8px;
+}
+
+#jumlah-pesan-terpilih {
+  font-size: 18px;
+  font-weight: bold;
+  color: #111b21;
+}
+
+.kanan-aksi-pesan {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kanan-aksi-pesan button {
+  background: transparent;
+  color: #111b21;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kanan-aksi-pesan button:hover {
+  background-color: #f0f2f5;
 }
 
 /* BANNER DIALOG KONTAK ASING / BELUM DISIMPAN */
 #banner-kontak-asing {
   background-color: #ffffff;
-  border: 1px solid #d1d7db;
-  border-radius: 10px;
+  border-bottom: 1px solid #d1d7db;
   padding: 10px 12px;
-  margin-bottom: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -671,40 +761,151 @@ hr {
   font-size: 12px;
 }
 
-/* ISI PESAN & GELEMBUNG CHAT */
+/* ISI PESAN & GELEMBUNG CHAT PERSIS WHATSAPP (GAMBAR 5) */
 #isi-pesan {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 4px;
+  gap: 4px;
+  padding: 10px 12px;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-#isi-pesan p {
+.baris-pesan-wa {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 2px 0;
+  border-radius: 6px;
+  transition: background-color 0.15s;
+}
+
+.baris-pesan-wa.terpilih-aksi {
+  background-color: rgba(0, 168, 132, 0.18);
+}
+
+.gelembung-wa {
+  position: relative;
   background-color: #ffffff;
-  padding: 8px 12px;
-  border-radius: 10px;
-  max-width: 78%;
+  padding: 7px 10px 6px 11px;
+  border-radius: 12px;
+  border-top-left-radius: 2px;
+  max-width: 80%;
   align-self: flex-start;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+  font-size: 14.5px;
+  line-height: 1.38;
+  color: #111b21;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, 0.11);
   word-wrap: break-word;
 }
 
-#isi-pesan p.pesan-saya {
+.baris-pesan-wa.pesan-saya .gelembung-wa {
   background-color: #d9fdd3;
   align-self: flex-end;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 2px;
 }
 
+.nama-pengirim-grup-wa {
+  display: block;
+  font-size: 12.5px;
+  font-weight: bold;
+  color: #008069;
+  margin-bottom: 2px;
+}
+
+/* KOTAK KUTIPAN BALASAN (QUOTE) DI DALAM GELEMBUNG */
+.kutipan-dalam-gelembung {
+  background-color: rgba(0, 0, 0, 0.055);
+  border-left: 4px solid #00a884;
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.kutipan-dalam-gelembung strong {
+  font-size: 12px;
+  color: #008069;
+}
+
+.kutipan-dalam-gelembung small {
+  font-size: 12px;
+  color: #54656f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* KARTU RIWAYAT TELEPON SUARA / VIDEO DI DALAM CHAT (GAMBAR 5) */
+.kartu-riwayat-panggilan-wa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: rgba(0, 0, 0, 0.04);
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-width: 175px;
+  margin-bottom: 2px;
+}
+
+.ikon-call-bubble {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #e9edef;
+  color: #111b21;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-call-bubble {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-call-bubble strong {
+  font-size: 14px;
+  color: #111b21;
+}
+
+.info-call-bubble small {
+  font-size: 12px;
+  color: #667781;
+}
+
+/* BARIS JAM, BINTANG, & CENTANG DI POJOK KANAN BAWAH GELEMBUNG */
+.meta-waktu-wa {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #667781;
+  line-height: 1;
+}
+
+/* PEMISAH TANGGAL & PESAN SISTEM (SEPERTI "22 November 2026" & "Rabu") */
+.chip-tanggal-wa,
 #isi-pesan p.pesan-sistem {
-  background-color: #fff3cd;
+  background-color: #ffffff;
   color: #54656f;
   align-self: center;
   font-size: 12px;
-  max-width: 90%;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 10px;
+  margin: 6px 0;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, 0.08);
   text-align: center;
 }
 
@@ -714,15 +915,11 @@ hr {
   border-left: 4px solid #008069;
   border-radius: 8px;
   padding: 8px 10px;
-  margin: 6px 0;
+  margin: 4px 0;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 3px;
-}
-
-.kartu-kontak-chat:hover {
-  background-color: #e2e8f0;
 }
 
 .kartu-kontak-chat strong {
@@ -741,7 +938,7 @@ hr {
   border: 1px solid #86efac;
   border-radius: 10px;
   padding: 10px 12px;
-  margin: 6px 0;
+  margin: 4px 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -771,75 +968,136 @@ hr {
   align-self: flex-start;
 }
 
-#isi-pesan small {
-  color: #667781;
-  font-size: 11px;
-}
-
-#ruang-obrolan .tombol-hapus-pesan {
-  background: transparent;
-  border: none;
-  color: #888888;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
-  margin-left: 6px;
-  padding: 0 4px;
-  border-radius: 4px;
-  width: auto;
-}
-
-#ruang-obrolan .tombol-hapus-pesan:hover {
-  color: #c62828;
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
 #isi-pesan .centang-pesan,
 .info-kontak-kecil .centang-pesan {
   font-family: Arial, sans-serif;
   font-size: 11px;
   font-weight: bold;
-  color: #888888;
-  margin-left: 4px;
+  color: #8696a0;
 }
 
 #isi-pesan .centang-pesan.dibaca,
 .info-kontak-kecil .centang-pesan.dibaca {
-  color: #2196f3;
+  color: #53bdeb;
 }
 
-/* BARIS KIRIM PESAN & FOTO */
+/* KOTAK BALASAN AKTIF DI ATAS INPUT */
+#kotak-balas-aktif {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #ffffff;
+  margin: 0 8px 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border-left: 4px solid #00a884;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.isi-kotak-balas {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex: 1;
+}
+
+.isi-kotak-balas strong {
+  font-size: 12.5px;
+  color: #00a884;
+}
+
+.isi-kotak-balas small {
+  font-size: 12px;
+  color: #54656f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tombol-batal-balas {
+  background: transparent;
+  color: #667781;
+  font-size: 20px;
+  padding: 2px 6px;
+}
+
+/* BARIS KIRIM KAPSUL PUTIH + TOMBOL HIJAU BULAT WHATSAPP (GAMBAR 5) */
 #baris-kirim {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  padding: 6px 8px 8px;
 }
 
-#tombol-pilih-foto {
-  width: auto;
-  padding: 10px 12px;
-  font-size: 16px;
-  background-color: #ffffff;
-  color: #333333;
-  flex-shrink: 0;
-}
-
-#tombol-pilih-foto:hover {
-  background-color: #e9edef;
-}
-
-#input-pesan {
+.kapsul-input-wa {
   flex: 1;
-  margin: 0;
+  display: flex;
+  align-items: center;
   background-color: #ffffff;
-  border-radius: 20px;
+  border-radius: 24px;
+  padding: 2px 8px 2px 14px;
+  box-shadow: 0 1px 2px rgba(11, 20, 26, 0.1);
+  min-height: 44px;
+  box-sizing: border-box;
 }
 
-#tombol-kirim {
-  width: auto;
-  padding: 10px 18px;
+.kapsul-input-wa #input-pesan {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 9px 4px;
+  font-size: 15px;
+}
+
+.ikon-dalam-kapsul {
+  background: transparent;
+  color: #54656f;
+  padding: 7px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+}
+
+.ikon-dalam-kapsul:hover {
+  background-color: #f0f2f5;
+}
+
+#tombol-kirim,
+#tombol-voice-note {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: #00a884;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+#tombol-kirim:hover,
+#tombol-voice-note:hover {
+  background-color: #008f70;
+}
+
+#tombol-panggilan-header button {
+  background: transparent;
+  color: #111b21;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#tombol-panggilan-header button:hover {
+  background-color: #f0f2f5;
 }
 
 /* MODAL UMUM, QRIS, SCANNER, PROFIL TEMAN, BLOKIR, & INFO GRUP */
@@ -960,8 +1218,9 @@ hr {
 
 #video-scanner-qr {
   width: 100%;
-  max-height: 280px;
-  object-fit: cover;
+  max-height: 340px;
+  object-fit: contain;
+  background-color: #000000;
 }
 
 #profil-teman-foto,
@@ -987,7 +1246,9 @@ hr {
 
 #daftar-kontak-diblokir,
 #daftar-anggota-grup,
-#daftar-tujuan-bagikan {
+#daftar-tujuan-bagikan,
+#daftar-tujuan-teruskan,
+#daftar-pesan-bintang {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -1108,22 +1369,6 @@ hr {
   border-radius: 8px;
 }
 
-#video-scanner-qr {
-  width: 100%;
-  max-height: 340px;
-  object-fit: contain;
-  background-color: #000000;
-}
-
-#tombol-kamera-chat {
-  width: auto;
-  padding: 10px 12px;
-  font-size: 16px;
-  background-color: #ffffff;
-  color: #333333;
-  flex-shrink: 0;
-}
-
 /* TAMPILAN LAYAR PENUH HP */
 @media (max-width: 768px) {
   body {
@@ -1150,7 +1395,7 @@ hr {
     width: 100%;
     max-width: 100%;
     height: 100dvh;
-    padding: 10px;
+    padding: 0;
   }
 
   body.mode-chat-hp #daftar-chat {
@@ -1171,8 +1416,7 @@ hr {
   flex-shrink: 0;
 }
 
-#tombol-panggilan-header button,
-#tombol-voice-note {
+#tombol-panggilan-header button {
   width: 38px;
   height: 38px;
   padding: 0;

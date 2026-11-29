@@ -2,6 +2,8 @@ package com.ngobrolyuk.app;
 
 import android.Manifest;
 import android.app.KeyguardManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -37,6 +39,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         aktifkanLayarPenuhPanggilan();
+        buatSaluranNotifikasiLengkap();
         mintaSemuaIzinOtomatis();
         daftarkanBridgeVersiApk();
         konfigurasiWebViewAudioVideo();
@@ -60,6 +63,47 @@ public class MainActivity extends BridgeActivity {
     public void onDestroy() {
         hentikanDeringNative();
         super.onDestroy();
+    }
+
+    private void buatSaluranNotifikasiLengkap() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            NotificationChannel chPesan = new NotificationChannel(
+                "notifikasi_pesan_wa",
+                "Notifikasi pesan",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            chPesan.setDescription("Notifikasi pesan masuk pribadi");
+            chPesan.enableVibration(true);
+            nm.createNotificationChannel(chPesan);
+
+            NotificationChannel chGrup = new NotificationChannel(
+                "notifikasi_grup_wa",
+                "Notifikasi grup",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            chGrup.setDescription("Notifikasi pesan masuk grup");
+            chGrup.enableVibration(true);
+            nm.createNotificationChannel(chGrup);
+
+            NotificationChannel chCall = new NotificationChannel(
+                "notifikasi_panggilan_wa",
+                "Notifikasi panggilan",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            chCall.setDescription("Nada dering dan getar panggilan masuk");
+            Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            AudioAttributes attrCall = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            chCall.setSound(ringtoneUri, attrCall);
+            chCall.enableVibration(true);
+            chCall.setVibrationPattern(new long[]{0, 800, 400, 800, 400});
+            nm.createNotificationChannel(chCall);
+        }
     }
 
     private void aktifkanLayarPenuhPanggilan() {
