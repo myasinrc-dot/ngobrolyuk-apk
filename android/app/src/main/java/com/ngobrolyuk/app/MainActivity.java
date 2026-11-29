@@ -6,10 +6,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -25,6 +30,8 @@ import java.util.List;
 
 public class MainActivity extends BridgeActivity {
     private PermissionRequest pendingWebPermissionRequest = null;
+    private Ringtone ringtonePanggilan = null;
+    private Vibrator vibratorPanggilan = null;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -49,6 +56,12 @@ public class MainActivity extends BridgeActivity {
         konfigurasiWebViewAudioVideo();
     }
 
+    @Override
+    public void onDestroy() {
+        hentikanDeringNative();
+        super.onDestroy();
+    }
+
     private void aktifkanLayarPenuhPanggilan() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
@@ -57,13 +70,64 @@ public class MainActivity extends BridgeActivity {
             if (km != null) {
                 km.requestDismissKeyguard(this, null);
             }
-        } else {
-            getWindow().addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-            );
+        }
+        getWindow().addFlags(
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        );
+    }
+
+    private void mulaiDeringDanGetarNative() {
+        try {
+            if (ringtonePanggilan == null) {
+                Uri uriDering = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                ringtonePanggilan = RingtoneManager.getRingtone(getApplicationContext(), uriDering);
+                if (ringtonePanggilan != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        ringtonePanggilan.setLooping(true);
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        ringtonePanggilan.setAudioAttributes(
+                            new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        );
+                    }
+                }
+            }
+            if (ringtonePanggilan != null && !ringtonePanggilan.isPlaying()) {
+                ringtonePanggilan.play();
+            }
+
+            if (vibratorPanggilan == null) {
+                vibratorPanggilan = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (vibratorPanggilan != null && vibratorPanggilan.hasVibrator()) {
+                long[] polaGetar = {0, 800, 400, 800, 400};
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibratorPanggilan.vibrate(VibrationEffect.createWaveform(polaGetar, 0));
+                } else {
+                    vibratorPanggilan.vibrate(polaGetar, 0);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void hentikanDeringNative() {
+        try {
+            if (ringtonePanggilan != null && ringtonePanggilan.isPlaying()) {
+                ringtonePanggilan.stop();
+            }
+            if (vibratorPanggilan != null) {
+                vibratorPanggilan.cancel();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -154,9 +218,10 @@ public class MainActivity extends BridgeActivity {
                                         PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
                                         "NgobrolYukk:CallWakeLock"
                                     );
-                                    wl.acquire(15000);
+                                    wl.acquire(20000);
                                 }
                                 aktifkanLayarPenuhPanggilan();
+                                mulaiDeringDanGetarNative();
                                 Intent intent = new Intent(MainActivity.this, MainActivity.class);
                                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                                 startActivity(intent);
@@ -164,6 +229,11 @@ public class MainActivity extends BridgeActivity {
                                 e.printStackTrace();
                             }
                         });
+                    }
+
+                    @JavascriptInterface
+                    public void matikanDeringPanggilan() {
+                        runOnUiThread(() -> hentikanDeringNative());
                     }
                 }, "NgobrolYukNative");
             }

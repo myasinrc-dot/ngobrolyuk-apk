@@ -16,6 +16,7 @@ firebase.initializeApp({
 
 var messaging = firebase.messaging();
 var nomorAktifSw = "";
+var timerDeringSw = null;
 
 self.addEventListener("install", function(event) {
   self.skipWaiting();
@@ -38,7 +39,20 @@ self.addEventListener("message", function(event) {
   if (data.jenis === "set_nomor_sw" && data.nomor) {
     nomorAktifSw = data.nomor;
   }
+  if (data.jenis === "hentikan_dering_sw") {
+    hentikanLoopDeringSw();
+  }
 });
+
+function hentikanLoopDeringSw() {
+  if (timerDeringSw) {
+    clearInterval(timerDeringSw);
+    timerDeringSw = null;
+  }
+  self.registration.getNotifications({ tag: "ngobrolyuk-panggilan-masuk" }).then(function(list) {
+    list.forEach(function(n) { n.close(); });
+  });
+}
 
 // Menangani sinyal FCM data-only saat aplikasi ditutup total atau HP terkunci
 messaging.onBackgroundMessage(function(payload) {
@@ -55,14 +69,63 @@ messaging.onBackgroundMessage(function(payload) {
 
 function tampilkanPopUpHeadsUp(item) {
   var penerima = item.nomorPenerima || nomorAktifSw;
+  var isiPesan = item.isi || "Pesan baru masuk";
+  var adalahPanggilan = isiPesan.indexOf("Panggilan Suara Masuk") !== -1 || isiPesan.indexOf("Panggilan Video Masuk") !== -1;
+
+  if (adalahPanggilan) {
+    var opsiCall = {
+      body: isiPesan + " — Ketuk untuk mengangkat",
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: "ngobrolyuk-panggilan-masuk",
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [600, 300, 600, 300, 600, 300, 600],
+      data: {
+        adalahPanggilan: true,
+        targetId: item.targetId || "",
+        targetTipe: "pribadi",
+        nomorPenerima: penerima,
+        namaPenerima: item.namaPenerima || penerima
+      },
+      actions: [
+        { action: "jawab_call", title: "📞 Jawab" },
+        { action: "tolak_call", title: "📵 Tolak" }
+      ]
+    };
+
+    // Ulangi bunyi, getar, dan banner notifikasi setiap 4 detik selama panggilan masih berdering
+    hentikanLoopDeringSw();
+    var hitungan = 0;
+    timerDeringSw = setInterval(function() {
+      hitungan++;
+      if (hitungan > 11 || !penerima) {
+        hentikanLoopDeringSw();
+        return;
+      }
+      fetch(DB_URL + "/panggilan_masuk/" + encodeURIComponent(penerima) + ".json")
+        .then(function(res) { return res.json(); })
+        .then(function(dataCall) {
+          if (!dataCall || !dataCall.idPanggilan) {
+            hentikanLoopDeringSw();
+          } else {
+            self.registration.showNotification(item.judul || "Panggilan Masuk", opsiCall);
+          }
+        })
+        .catch(function() {});
+    }, 4000);
+
+    return self.registration.showNotification(item.judul || "Panggilan Masuk", opsiCall);
+  }
+
   var opsi = {
-    body: item.isi || "Pesan baru masuk",
+    body: isiPesan,
     icon: "icon-192.png",
     badge: "icon-192.png",
     tag: "ngobrolyuk-" + (item.targetId || "chat"),
     renotify: true,
     requireInteraction: true,
-    vibrate: [250, 100, 250, 100, 250],
+    vibrate: [300, 120, 300, 120, 300],
     data: {
       targetId: item.targetId || "",
       targetTipe: item.targetTipe || "pribadi",
@@ -77,7 +140,7 @@ function tampilkanPopUpHeadsUp(item) {
   return self.registration.showNotification(item.judul || "NgobrolYuk", opsi);
 }
 
-// Menangani klik & balas cepat langsung dari pop-up layar kunci
+// Menangani klik, balas cepat, & tombol Jawab/Tolak panggilan dari layar kunci
 self.addEventListener("notificationclick", function(event) {
   var rawData = event.notification.data || {};
   var dataNotif = (rawData.FCM_MSG && rawData.FCM_MSG.data) ? rawData.FCM_MSG.data : rawData;
@@ -85,6 +148,35 @@ self.addEventListener("notificationclick", function(event) {
   var aksi = event.action;
   var teksBalasan = (event.reply || "").trim();
   event.notification.close();
+
+  if (aksi === "tolak_call" && pengirimBalasan) {
+    hentikanLoopDeringSw();
+    event.waitUntil(
+      fetch(DB_URL + "/panggilan_masuk/" + encodeURIComponent(pengirimBalasan) + ".json")
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          var tugas = [
+            fetch(DB_URL + "/panggilan_masuk/" + encodeURIComponent(pengirimBalasan) + ".json", { method: "DELETE" })
+          ];
+          if (d && d.idPanggilan) {
+            tugas.push(
+              fetch(DB_URL + "/panggilan_webrtc/" + encodeURIComponent(d.idPanggilan) + ".json", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "ditolak" })
+              })
+            );
+          }
+          return Promise.all(tugas);
+        })
+        .catch(function() {})
+    );
+    return;
+  }
+
+  if (aksi === "jawab_call" || dataNotif.adalahPanggilan) {
+    hentikanLoopDeringSw();
+  }
 
   if (aksi === "balas" && teksBalasan !== "" && dataNotif.targetId && pengirimBalasan) {
     var sekarang = new Date();

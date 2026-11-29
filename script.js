@@ -3750,7 +3750,7 @@ auth.onAuthStateChanged(function(user) {
     }
   }
 
-  function bunyikanNadaCall(frekuensi, jedaMs) {
+  function bunyikanNadaCall(frekuensi, jedaMs, denganGetar) {
     hentikanNadaCall();
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -3760,11 +3760,18 @@ auth.onAuthStateChanged(function(user) {
         var gain = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(frekuensi, ctx.currentTime);
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        setTimeout(function() { osc.stop(); }, 450);
+        setTimeout(function() { osc.stop(); }, 500);
+
+        if (denganGetar && navigator.vibrate) {
+          navigator.vibrate([600, 300, 600]);
+        }
+        if (denganGetar && window.NgobrolYukNative && typeof window.NgobrolYukNative.bangunkanLayarPanggilan === "function") {
+          window.NgobrolYukNative.bangunkanLayarPanggilan();
+        }
       }, jedaMs);
     } catch (e) {}
   }
@@ -3773,6 +3780,15 @@ auth.onAuthStateChanged(function(user) {
     if (intervalNadaDering) {
       clearInterval(intervalNadaDering);
       intervalNadaDering = null;
+    }
+    if (navigator.vibrate) {
+      try { navigator.vibrate(0); } catch (e) {}
+    }
+    if (window.NgobrolYukNative && typeof window.NgobrolYukNative.matikanDeringPanggilan === "function") {
+      try { window.NgobrolYukNative.matikanDeringPanggilan(); } catch (e) {}
+    }
+    if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ jenis: "hentikan_dering_sw" });
     }
   }
 
@@ -3928,7 +3944,7 @@ auth.onAuthStateChanged(function(user) {
       var labelCall = denganVideo ? "📹 Panggilan Video Masuk..." : "📞 Panggilan Suara Masuk...";
       kirimAntreanNotifKePenerima(kontakAktif, namaSaya, labelCall, nomorHpSaya, "pribadi");
 
-      bunyikanNadaCall(440, 2200);
+      bunyikanNadaCall(440, 2200, false);
 
       refPanggilanAktif.on("value", async function(snap) {
         var data = snap.val();
@@ -3965,7 +3981,7 @@ auth.onAuthStateChanged(function(user) {
     }
   }
 
-  // Pantau Panggilan Masuk Real-Time (Web Laptop & Android Layar Penuh Otomatis)
+  // Pantau Panggilan Masuk Real-Time (Terus berdering & bergetar sampai diangkat/ditolak)
   var nomorTerpantauCall = "";
   setInterval(function() {
     if (!nomorHpSaya || nomorHpSaya === nomorTerpantauCall) return;
@@ -4000,12 +4016,11 @@ auth.onAuthStateChanged(function(user) {
         aturTampilanModeCall(modeVideoCall, false);
         if (layarCall) layarCall.style.display = "flex";
 
-        // Bangunkan layar & buka aplikasi penuh di Android saat panggilan masuk
         if (window.NgobrolYukNative && typeof window.NgobrolYukNative.bangunkanLayarPanggilan === "function") {
           window.NgobrolYukNative.bangunkanLayarPanggilan();
         }
 
-        bunyikanNadaCall(660, 1400);
+        bunyikanNadaCall(660, 2000, true);
 
         if ("Notification" in window && Notification.permission === "granted") {
           try {
