@@ -1,10 +1,17 @@
 package com.ngobrolyuk.app;
 
 import android.Manifest;
+import android.app.KeyguardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
@@ -22,9 +29,17 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        aktifkanLayarPenuhPanggilan();
         mintaSemuaIzinOtomatis();
         daftarkanBridgeVersiApk();
         konfigurasiWebViewAudioVideo();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        aktifkanLayarPenuhPanggilan();
     }
 
     @Override
@@ -32,6 +47,24 @@ public class MainActivity extends BridgeActivity {
         super.onStart();
         daftarkanBridgeVersiApk();
         konfigurasiWebViewAudioVideo();
+    }
+
+    private void aktifkanLayarPenuhPanggilan() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km != null) {
+                km.requestDismissKeyguard(this, null);
+            }
+        } else {
+            getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            );
+        }
     }
 
     private void konfigurasiWebViewAudioVideo() {
@@ -110,6 +143,28 @@ public class MainActivity extends BridgeActivity {
                     public int getVersionCode() {
                         return appVersionCode;
                     }
+
+                    @JavascriptInterface
+                    public void bangunkanLayarPanggilan() {
+                        runOnUiThread(() -> {
+                            try {
+                                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                                if (pm != null && !pm.isInteractive()) {
+                                    PowerManager.WakeLock wl = pm.newWakeLock(
+                                        PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+                                        "NgobrolYukk:CallWakeLock"
+                                    );
+                                    wl.acquire(15000);
+                                }
+                                aktifkanLayarPenuhPanggilan();
+                                Intent intent = new Intent(MainActivity.this, MainActivity.class);
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                                startActivity(intent);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        });
+                    }
                 }, "NgobrolYukNative");
             }
         } catch (Exception e) {
@@ -135,6 +190,15 @@ public class MainActivity extends BridgeActivity {
         }
         if (!daftarIzin.isEmpty()) {
             ActivityCompat.requestPermissions(this, daftarIzin.toArray(new String[0]), 101);
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            try {
+                Intent intentOverlay = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+                startActivity(intentOverlay);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 }

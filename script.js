@@ -3708,6 +3708,7 @@ auth.onAuthStateChanged(function(user) {
   var btnMuteCall = document.getElementById("tombol-mute-call");
   var btnToggleCam = document.getElementById("tombol-toggle-cam-call");
   var btnGantiCam = document.getElementById("tombol-ganti-kamera-call");
+  var btnSpeakerCall = document.getElementById("tombol-speaker-call");
 
   setInterval(function() {
     if (!btnHeaderWrap) return;
@@ -3726,6 +3727,7 @@ auth.onAuthStateChanged(function(user) {
   var kameraDepan = true;
   var micDimute = false;
   var camDimatikan = false;
+  var speakerAktif = false;
   var intervalDurasiCall = null;
   var detikCall = 0;
   var intervalNadaDering = null;
@@ -3737,16 +3739,28 @@ auth.onAuthStateChanged(function(user) {
     ]
   };
 
+  function aturTampilanModeCall(isVideo, isTersambung) {
+    if (!layarCall) return;
+    layarCall.classList.toggle("mode-video", !!isVideo);
+    layarCall.classList.toggle("tersambung", !!isTersambung);
+    if (btnGantiCam) btnGantiCam.style.display = isVideo ? "flex" : "none";
+    if (btnToggleCam) {
+      btnToggleCam.style.display = "flex";
+      btnToggleCam.classList.toggle("aktif", isVideo && !camDimatikan);
+    }
+  }
+
   function bunyikanNadaCall(frekuensi, jedaMs) {
     hentikanNadaCall();
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume().catch(function() {});
       intervalNadaDering = setInterval(function() {
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(frekuensi, ctx.currentTime);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
@@ -3766,6 +3780,7 @@ auth.onAuthStateChanged(function(user) {
     hentikanNadaCall();
     clearInterval(intervalDurasiCall);
     detikCall = 0;
+    aturTampilanModeCall(modeVideoCall, true);
     if (statusCall) statusCall.textContent = "00:00";
     intervalDurasiCall = setInterval(function() {
       detikCall++;
@@ -3793,17 +3808,22 @@ auth.onAuthStateChanged(function(user) {
     }
     if (videoLawan) { videoLawan.srcObject = null; videoLawan.style.display = "none"; }
     if (videoSaya) { videoSaya.srcObject = null; videoSaya.style.display = "none"; }
-    if (layarCall) layarCall.style.display = "none";
+    if (layarCall) {
+      layarCall.style.display = "none";
+      layarCall.classList.remove("mode-video", "tersambung");
+    }
     idPanggilanAktif = null;
     micDimute = false;
     camDimatikan = false;
+    speakerAktif = false;
     if (btnMuteCall) btnMuteCall.classList.remove("aktif");
     if (btnToggleCam) btnToggleCam.classList.remove("aktif");
+    if (btnSpeakerCall) btnSpeakerCall.classList.remove("aktif");
   }
 
   async function siapkanMediaDanPeer(denganVideo, cabangIceKirim, cabangIceTerima) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("Perangkat atau WebView tidak mendukung akses kamera/mikrofon (getUserMedia).");
+      throw new Error("Perangkat atau browser tidak mendukung akses kamera/mikrofon.");
     }
 
     if (denganVideo) {
@@ -3813,25 +3833,14 @@ auth.onAuthStateChanged(function(user) {
           video: { facingMode: kameraDepan ? "user" : "environment" }
         });
       } catch (errFacing) {
-        // Fallback 1: coba video standar tanpa constraint facingMode
         try {
-          streamLokalCall = await navigator.mediaDevices.getUserMedia({
-            audio: true,
-            video: true
-          });
+          streamLokalCall = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
         } catch (errVideo) {
-          // Fallback 2: jika kamera gagal/sibuk, tetap lanjutkan dengan audio saja
-          streamLokalCall = await navigator.mediaDevices.getUserMedia({
-            audio: true,
-            video: false
-          });
+          streamLokalCall = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         }
       }
     } else {
-      streamLokalCall = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: false
-      });
+      streamLokalCall = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     }
 
     if (denganVideo && videoSaya && streamLokalCall.getVideoTracks().length > 0) {
@@ -3851,6 +3860,11 @@ auth.onAuthStateChanged(function(user) {
       if (event.streams && event.streams[0] && videoLawan) {
         videoLawan.srcObject = event.streams[0];
         videoLawan.style.display = "block";
+        videoLawan.play().catch(function() {});
+        if (event.track && event.track.kind === "video") {
+          modeVideoCall = true;
+          aturTampilanModeCall(true, true);
+        }
       }
     };
 
@@ -3876,6 +3890,7 @@ auth.onAuthStateChanged(function(user) {
     }
 
     modeVideoCall = denganVideo;
+    camDimatikan = !denganVideo;
     idPanggilanAktif = "call_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
     refPanggilanAktif = database.ref("panggilan_webrtc/" + idPanggilanAktif);
 
@@ -3884,8 +3899,7 @@ auth.onAuthStateChanged(function(user) {
     if (statusCall) statusCall.textContent = denganVideo ? "Memanggil Video..." : "Memanggil Suara...";
     if (kontrolMasuk) kontrolMasuk.style.display = "none";
     if (kontrolAktif) kontrolAktif.style.display = "flex";
-    if (btnToggleCam) btnToggleCam.style.display = denganVideo ? "flex" : "none";
-    if (btnGantiCam) btnGantiCam.style.display = denganVideo ? "flex" : "none";
+    aturTampilanModeCall(denganVideo, false);
     if (layarCall) layarCall.style.display = "flex";
 
     try {
@@ -3900,14 +3914,14 @@ auth.onAuthStateChanged(function(user) {
         jenis: denganVideo ? "video" : "audio",
         status: "berdering",
         offer: { type: offer.type, sdp: offer.sdp },
-        timestamp: Date.now()
+        timestamp: firebase.database.ServerValue.TIMESTAMP
       });
 
-      database.ref("panggilan_masuk/" + kontakAktif).set({
+      await database.ref("panggilan_masuk/" + kontakAktif).set({
         idPanggilan: idPanggilanAktif,
         pemanggil: nomorHpSaya,
         jenis: denganVideo ? "video" : "audio",
-        timestamp: Date.now()
+        timestamp: firebase.database.ServerValue.TIMESTAMP
       });
 
       var namaSaya = inputNama.value.trim() || nomorHpSaya;
@@ -3924,6 +3938,19 @@ auth.onAuthStateChanged(function(user) {
           setTimeout(function() { tutupDanBersihkanCall(false); }, 900);
           return;
         }
+        if (data.renegotiateOffer && pcWebRTC && data.renegotiateOleh !== nomorHpSaya) {
+          await pcWebRTC.setRemoteDescription(new RTCSessionDescription(data.renegotiateOffer));
+          var reAns = await pcWebRTC.createAnswer();
+          await pcWebRTC.setLocalDescription(reAns);
+          await refPanggilanAktif.update({
+            renegotiateOffer: null,
+            renegotiateAnswer: { type: reAns.type, sdp: reAns.sdp }
+          });
+        }
+        if (data.renegotiateAnswer && pcWebRTC && pcWebRTC.signalingState === "have-local-offer") {
+          await pcWebRTC.setRemoteDescription(new RTCSessionDescription(data.renegotiateAnswer));
+          await refPanggilanAktif.update({ renegotiateAnswer: null });
+        }
         if (data.answer && pcWebRTC && !pcWebRTC.currentRemoteDescription) {
           await pcWebRTC.setRemoteDescription(new RTCSessionDescription(data.answer));
           mulaiTimerDurasiCall();
@@ -3934,11 +3961,11 @@ auth.onAuthStateChanged(function(user) {
       tutupDanBersihkanCall(true);
       var namaErr = (err && err.name) ? err.name : "Error";
       var pesanErr = (err && err.message) ? err.message : String(err || "");
-      alert("Gagal memulai panggilan (" + namaErr + "): " + pesanErr + "\n\nPastikan izin mikrofon & kamera aktif di pengaturan aplikasi.");
+      alert("Gagal memulai panggilan (" + namaErr + "): " + pesanErr + "\n\nPastikan izin mikrofon & kamera aktif di pengaturan.");
     }
   }
 
-  // Pantau Panggilan Masuk Real-Time
+  // Pantau Panggilan Masuk Real-Time (Web Laptop & Android Layar Penuh Otomatis)
   var nomorTerpantauCall = "";
   setInterval(function() {
     if (!nomorHpSaya || nomorHpSaya === nomorTerpantauCall) return;
@@ -3946,31 +3973,77 @@ auth.onAuthStateChanged(function(user) {
 
     database.ref("panggilan_masuk/" + nomorHpSaya).on("value", function(snap) {
       var masuk = snap.val();
-      if (!masuk || !masuk.idPanggilan || idPanggilanAktif) return;
-      if (Date.now() - (masuk.timestamp || 0) > 45000) return;
+      if (!masuk || !masuk.idPanggilan) return;
+      if (idPanggilanAktif === masuk.idPanggilan) return;
+      if (idPanggilanAktif) return;
 
-      idPanggilanAktif = masuk.idPanggilan;
-      modeVideoCall = masuk.jenis === "video";
-      refPanggilanAktif = database.ref("panggilan_webrtc/" + idPanggilanAktif);
-
-      if (fotoLawanCall) fotoLawanCall.src = ambilFotoTampil(masuk.pemanggil);
-      if (namaLawanCall) namaLawanCall.textContent = ambilNamaTampil(masuk.pemanggil);
-      if (statusCall) statusCall.textContent = modeVideoCall ? "Panggilan Video Masuk..." : "Panggilan Suara Masuk...";
-      if (kontrolMasuk) kontrolMasuk.style.display = "flex";
-      if (kontrolAktif) kontrolAktif.style.display = "none";
-      if (layarCall) layarCall.style.display = "flex";
-
-      bunyikanNadaCall(660, 1400);
-
-      refPanggilanAktif.on("value", function(sCall) {
-        var dCall = sCall.val();
-        if (dCall && (dCall.status === "berakhir" || dCall.status === "ditolak")) {
+      database.ref("panggilan_webrtc/" + masuk.idPanggilan).once("value").then(function(sCek) {
+        var dCek = sCek.val();
+        if (!dCek || dCek.status !== "berdering") {
           database.ref("panggilan_masuk/" + nomorHpSaya).remove();
-          tutupDanBersihkanCall(false);
+          return;
         }
+
+        idPanggilanAktif = masuk.idPanggilan;
+        modeVideoCall = masuk.jenis === "video";
+        camDimatikan = !modeVideoCall;
+        refPanggilanAktif = database.ref("panggilan_webrtc/" + idPanggilanAktif);
+
+        var namaPemanggil = ambilNamaTampil(masuk.pemanggil);
+        var fotoPemanggil = ambilFotoTampil(masuk.pemanggil);
+
+        if (fotoLawanCall) fotoLawanCall.src = fotoPemanggil;
+        if (namaLawanCall) namaLawanCall.textContent = namaPemanggil;
+        if (statusCall) statusCall.textContent = modeVideoCall ? "Panggilan Video Masuk..." : "Panggilan Suara Masuk...";
+        if (kontrolMasuk) kontrolMasuk.style.display = "flex";
+        if (kontrolAktif) kontrolAktif.style.display = "none";
+        aturTampilanModeCall(modeVideoCall, false);
+        if (layarCall) layarCall.style.display = "flex";
+
+        // Bangunkan layar & buka aplikasi penuh di Android saat panggilan masuk
+        if (window.NgobrolYukNative && typeof window.NgobrolYukNative.bangunkanLayarPanggilan === "function") {
+          window.NgobrolYukNative.bangunkanLayarPanggilan();
+        }
+
+        bunyikanNadaCall(660, 1400);
+
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            var nCall = new Notification(namaPemanggil, {
+              body: modeVideoCall ? "📹 Panggilan Video Masuk di NgobrolYukk" : "📞 Panggilan Suara Masuk di NgobrolYukk",
+              icon: "icon-192.png",
+              tag: "panggilan-masuk-wa",
+              requireInteraction: true
+            });
+            nCall.onclick = function() { window.focus(); nCall.close(); };
+          } catch (e) {}
+        }
+
+        refPanggilanAktif.on("value", async function(sCall) {
+          var dCall = sCall.val();
+          if (!dCall) return;
+          if (dCall.status === "berakhir" || dCall.status === "ditolak") {
+            database.ref("panggilan_masuk/" + nomorHpSaya).remove();
+            tutupDanBersihkanCall(false);
+            return;
+          }
+          if (dCall.renegotiateOffer && pcWebRTC && dCall.renegotiateOleh !== nomorHpSaya) {
+            await pcWebRTC.setRemoteDescription(new RTCSessionDescription(dCall.renegotiateOffer));
+            var reAns = await pcWebRTC.createAnswer();
+            await pcWebRTC.setLocalDescription(reAns);
+            await refPanggilanAktif.update({
+              renegotiateOffer: null,
+              renegotiateAnswer: { type: reAns.type, sdp: reAns.sdp }
+            });
+          }
+          if (dCall.renegotiateAnswer && pcWebRTC && pcWebRTC.signalingState === "have-local-offer") {
+            await pcWebRTC.setRemoteDescription(new RTCSessionDescription(dCall.renegotiateAnswer));
+            await refPanggilanAktif.update({ renegotiateAnswer: null });
+          }
+        });
       });
     });
-  }, 1500);
+  }, 1000);
 
   if (btnTerimaCall) {
     btnTerimaCall.addEventListener("click", async function() {
@@ -3979,8 +4052,7 @@ auth.onAuthStateChanged(function(user) {
       database.ref("panggilan_masuk/" + nomorHpSaya).remove();
       if (kontrolMasuk) kontrolMasuk.style.display = "none";
       if (kontrolAktif) kontrolAktif.style.display = "flex";
-      if (btnToggleCam) btnToggleCam.style.display = modeVideoCall ? "flex" : "none";
-      if (btnGantiCam) btnGantiCam.style.display = modeVideoCall ? "flex" : "none";
+      aturTampilanModeCall(modeVideoCall, true);
 
       try {
         var snap = await refPanggilanAktif.once("value");
@@ -4021,6 +4093,17 @@ auth.onAuthStateChanged(function(user) {
     });
   }
 
+  if (btnSpeakerCall) {
+    btnSpeakerCall.addEventListener("click", function() {
+      speakerAktif = !speakerAktif;
+      btnSpeakerCall.classList.toggle("aktif", speakerAktif);
+      if (videoLawan) {
+        videoLawan.volume = 1.0;
+        videoLawan.muted = false;
+      }
+    });
+  }
+
   if (btnMuteCall) {
     btnMuteCall.addEventListener("click", function() {
       if (!streamLokalCall) return;
@@ -4031,11 +4114,40 @@ auth.onAuthStateChanged(function(user) {
   }
 
   if (btnToggleCam) {
-    btnToggleCam.addEventListener("click", function() {
-      if (!streamLokalCall) return;
+    btnToggleCam.addEventListener("click", async function() {
+      if (!streamLokalCall || !pcWebRTC) return;
+      if (streamLokalCall.getVideoTracks().length === 0) {
+        try {
+          var sCam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+          var trackBaru = sCam.getVideoTracks()[0];
+          streamLokalCall.addTrack(trackBaru);
+          pcWebRTC.addTrack(trackBaru, streamLokalCall);
+          modeVideoCall = true;
+          camDimatikan = false;
+          if (videoSaya) {
+            videoSaya.srcObject = streamLokalCall;
+            videoSaya.style.display = "block";
+            videoSaya.play().catch(function() {});
+          }
+          aturTampilanModeCall(true, true);
+          if (refPanggilanAktif) {
+            var reOffer = await pcWebRTC.createOffer();
+            await pcWebRTC.setLocalDescription(reOffer);
+            await refPanggilanAktif.update({
+              jenis: "video",
+              renegotiateOleh: nomorHpSaya,
+              renegotiateOffer: { type: reOffer.type, sdp: reOffer.sdp }
+            });
+          }
+        } catch (e) {
+          alert("Kamera tidak tersedia atau izin ditolak.");
+        }
+        return;
+      }
+
       camDimatikan = !camDimatikan;
       streamLokalCall.getVideoTracks().forEach(function(t) { t.enabled = !camDimatikan; });
-      btnToggleCam.classList.toggle("aktif", camDimatikan);
+      btnToggleCam.classList.toggle("aktif", !camDimatikan);
     });
   }
 
