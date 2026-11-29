@@ -107,6 +107,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void aktifkanLayarPenuhPanggilan() {
+        NgobrolYukFcmService.hentikanDeringDanGetarTerusMenerus(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
@@ -163,6 +164,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void hentikanDeringNative() {
+        NgobrolYukFcmService.hentikanDeringDanGetarTerusMenerus(this);
         try {
             if (ringtonePanggilan != null && ringtonePanggilan.isPlaying()) {
                 ringtonePanggilan.stop();
