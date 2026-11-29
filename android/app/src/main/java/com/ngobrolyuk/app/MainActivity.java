@@ -1,7 +1,7 @@
 package com.ngobrolyuk.app;
 
 import android.Manifest;
-import android.app.KeyguardManager;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -9,14 +9,11 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
-import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -32,13 +29,11 @@ import java.util.List;
 
 public class MainActivity extends BridgeActivity {
     private PermissionRequest pendingWebPermissionRequest = null;
-    private Ringtone ringtonePanggilan = null;
-    private Vibrator vibratorPanggilan = null;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        aktifkanLayarPenuhPanggilan();
+        aktifkanLayarPenuhTanpaKunci();
         buatSaluranNotifikasiLengkap();
         mintaSemuaIzinOtomatis();
         daftarkanBridgeVersiApk();
@@ -49,7 +44,7 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        aktifkanLayarPenuhPanggilan();
+        aktifkanLayarPenuhTanpaKunci();
     }
 
     @Override
@@ -61,7 +56,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onDestroy() {
-        hentikanDeringNative();
+        NgobrolYukFcmService.hentikanDeringDanGetarTerusMenerus(this);
         super.onDestroy();
     }
 
@@ -71,25 +66,29 @@ public class MainActivity extends BridgeActivity {
             if (nm == null) return;
 
             NotificationChannel chPesan = new NotificationChannel(
-                "notifikasi_pesan_wa",
+                "notifikasi_pesan_wa_v3",
                 "Notifikasi pesan",
                 NotificationManager.IMPORTANCE_HIGH
             );
             chPesan.setDescription("Notifikasi pesan masuk pribadi");
             chPesan.enableVibration(true);
+            chPesan.setVibrationPattern(new long[]{0, 250, 100, 250});
+            chPesan.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(chPesan);
 
             NotificationChannel chGrup = new NotificationChannel(
-                "notifikasi_grup_wa",
+                "notifikasi_grup_wa_v3",
                 "Notifikasi grup",
                 NotificationManager.IMPORTANCE_HIGH
             );
             chGrup.setDescription("Notifikasi pesan masuk grup");
             chGrup.enableVibration(true);
+            chGrup.setVibrationPattern(new long[]{0, 250, 100, 250});
+            chGrup.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(chGrup);
 
             NotificationChannel chCall = new NotificationChannel(
-                "notifikasi_panggilan_wa",
+                "notifikasi_panggilan_wa_v3",
                 "Notifikasi panggilan",
                 NotificationManager.IMPORTANCE_HIGH
             );
@@ -102,79 +101,21 @@ public class MainActivity extends BridgeActivity {
             chCall.setSound(ringtoneUri, attrCall);
             chCall.enableVibration(true);
             chCall.setVibrationPattern(new long[]{0, 800, 400, 800, 400});
+            chCall.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(chCall);
         }
     }
 
-    private void aktifkanLayarPenuhPanggilan() {
-        NgobrolYukFcmService.hentikanDeringDanGetarTerusMenerus(this);
+    private void aktifkanLayarPenuhTanpaKunci() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
-            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-            if (km != null) {
-                km.requestDismissKeyguard(this, null);
-            }
         }
         getWindow().addFlags(
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
             WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
-            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         );
-    }
-
-    private void mulaiDeringDanGetarNative() {
-        try {
-            if (ringtonePanggilan == null) {
-                Uri uriDering = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-                ringtonePanggilan = RingtoneManager.getRingtone(getApplicationContext(), uriDering);
-                if (ringtonePanggilan != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        ringtonePanggilan.setLooping(true);
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        ringtonePanggilan.setAudioAttributes(
-                            new AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                .build()
-                        );
-                    }
-                }
-            }
-            if (ringtonePanggilan != null && !ringtonePanggilan.isPlaying()) {
-                ringtonePanggilan.play();
-            }
-
-            if (vibratorPanggilan == null) {
-                vibratorPanggilan = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-            }
-            if (vibratorPanggilan != null && vibratorPanggilan.hasVibrator()) {
-                long[] polaGetar = {0, 800, 400, 800, 400};
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibratorPanggilan.vibrate(VibrationEffect.createWaveform(polaGetar, 0));
-                } else {
-                    vibratorPanggilan.vibrate(polaGetar, 0);
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void hentikanDeringNative() {
-        NgobrolYukFcmService.hentikanDeringDanGetarTerusMenerus(this);
-        try {
-            if (ringtonePanggilan != null && ringtonePanggilan.isPlaying()) {
-                ringtonePanggilan.stop();
-            }
-            if (vibratorPanggilan != null) {
-                vibratorPanggilan.cancel();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     private void konfigurasiWebViewAudioVideo() {
@@ -225,6 +166,10 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 101) {
+            // Buat ulang channel v3 setelah izin notifikasi Android 13 disetujui agar banner/mengambang langsung aktif
+            buatSaluranNotifikasiLengkap();
+        }
         if (requestCode == 102 && pendingWebPermissionRequest != null) {
             try {
                 pendingWebPermissionRequest.grant(pendingWebPermissionRequest.getResources());
@@ -261,13 +206,14 @@ public class MainActivity extends BridgeActivity {
                                 PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
                                 if (pm != null && !pm.isInteractive()) {
                                     PowerManager.WakeLock wl = pm.newWakeLock(
-                                        PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+                                        PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
                                         "NgobrolYukk:CallWakeLock"
                                     );
                                     wl.acquire(20000);
                                 }
-                                aktifkanLayarPenuhPanggilan();
-                                mulaiDeringDanGetarNative();
+                                aktifkanLayarPenuhTanpaKunci();
+                                // Pakai satu pengelola dering tunggal agar tidak dobel
+                                NgobrolYukFcmService.mulaiDeringDanGetarTerusMenerus(MainActivity.this);
                                 Intent intent = new Intent(MainActivity.this, MainActivity.class);
                                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                                 startActivity(intent);
@@ -279,7 +225,7 @@ public class MainActivity extends BridgeActivity {
 
                     @JavascriptInterface
                     public void matikanDeringPanggilan() {
-                        runOnUiThread(() -> hentikanDeringNative());
+                        runOnUiThread(() -> NgobrolYukFcmService.hentikanDeringDanGetarTerusMenerus(MainActivity.this));
                     }
                 }, "NgobrolYukNative");
             }
