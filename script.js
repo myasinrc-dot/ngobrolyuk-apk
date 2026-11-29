@@ -3266,7 +3266,8 @@ auth.onAuthStateChanged(function(user) {
 
 // === SINKRONISASI TOMBOL BACK HP ANDROID & FITUR UPDATE APLIKASI ===
 (function() {
-  var VERSI_FALLBACK_WEB = "1.1.6";
+  var VERSI_APK_TERKUNCI_LAMA = "1.1.5";
+  var dataUpdateServer = null;
 
   function bacaVersiAplikasiTerpasang() {
     try {
@@ -3275,11 +3276,16 @@ auth.onAuthStateChanged(function(user) {
         if (vApk) return vApk;
       }
     } catch (e) {}
-    return VERSI_FALLBACK_WEB;
+
+    var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (isNative) {
+      return VERSI_APK_TERKUNCI_LAMA;
+    }
+
+    return (dataUpdateServer && dataUpdateServer.versiTerbaru) ? dataUpdateServer.versiTerbaru : "1.1.6";
   }
 
   var VERSI_APLIKASI_SAAT_INI = bacaVersiAplikasiTerpasang();
-  var dataUpdateServer = null;
 
   var tombolCekUpdate = document.querySelector("#tombol-cek-update");
   var bannerUpdate = document.querySelector("#banner-update-aplikasi");
