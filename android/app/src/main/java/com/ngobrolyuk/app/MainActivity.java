@@ -17,20 +17,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends BridgeActivity {
+    private PermissionRequest pendingWebPermissionRequest = null;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mintaSemuaIzinOtomatis();
         daftarkanBridgeVersiApk();
+        konfigurasiWebViewAudioVideo();
     }
 
     @Override
     public void onStart() {
         super.onStart();
         daftarkanBridgeVersiApk();
+        konfigurasiWebViewAudioVideo();
+    }
+
+    private void konfigurasiWebViewAudioVideo() {
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
             WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setAllowFileAccess(true);
             settings.setAllowContentAccess(true);
@@ -38,9 +47,49 @@ public class MainActivity extends BridgeActivity {
             webView.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
                 @Override
                 public void onPermissionRequest(final PermissionRequest request) {
-                    runOnUiThread(() -> request.grant(request.getResources()));
+                    runOnUiThread(() -> {
+                        boolean butuhAudio = false;
+                        boolean butuhKamera = false;
+                        for (String res : request.getResources()) {
+                            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                                butuhAudio = true;
+                            }
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                                butuhKamera = true;
+                            }
+                        }
+
+                        List<String> izinKurang = new ArrayList<>();
+                        if (butuhAudio && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            izinKurang.add(Manifest.permission.RECORD_AUDIO);
+                        }
+                        if (butuhKamera && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                            izinKurang.add(Manifest.permission.CAMERA);
+                        }
+
+                        if (!izinKurang.isEmpty()) {
+                            pendingWebPermissionRequest = request;
+                            ActivityCompat.requestPermissions(MainActivity.this, izinKurang.toArray(new String[0]), 102);
+                        } else {
+                            request.grant(request.getResources());
+                        }
+                    });
                 }
             });
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 102 && pendingWebPermissionRequest != null) {
+            try {
+                pendingWebPermissionRequest.grant(pendingWebPermissionRequest.getResources());
+            } catch (Exception e) {
+                e.printStackTrace();
+            } finally {
+                pendingWebPermissionRequest = null;
+            }
         }
     }
 
@@ -75,6 +124,9 @@ public class MainActivity extends BridgeActivity {
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             daftarIzin.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.MODIFY_AUDIO_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
+            daftarIzin.add(Manifest.permission.MODIFY_AUDIO_SETTINGS);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

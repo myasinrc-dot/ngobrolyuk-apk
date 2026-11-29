@@ -3802,14 +3802,44 @@ auth.onAuthStateChanged(function(user) {
   }
 
   async function siapkanMediaDanPeer(denganVideo, cabangIceKirim, cabangIceTerima) {
-    streamLokalCall = await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: denganVideo ? { facingMode: kameraDepan ? "user" : "environment" } : false
-    });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Perangkat atau WebView tidak mendukung akses kamera/mikrofon (getUserMedia).");
+    }
 
-    if (denganVideo && videoSaya) {
+    if (denganVideo) {
+      try {
+        streamLokalCall = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: { facingMode: kameraDepan ? "user" : "environment" }
+        });
+      } catch (errFacing) {
+        // Fallback 1: coba video standar tanpa constraint facingMode
+        try {
+          streamLokalCall = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: true
+          });
+        } catch (errVideo) {
+          // Fallback 2: jika kamera gagal/sibuk, tetap lanjutkan dengan audio saja
+          streamLokalCall = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: false
+          });
+        }
+      }
+    } else {
+      streamLokalCall = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: false
+      });
+    }
+
+    if (denganVideo && videoSaya && streamLokalCall.getVideoTracks().length > 0) {
+      videoSaya.muted = true;
+      videoSaya.playsInline = true;
       videoSaya.srcObject = streamLokalCall;
       videoSaya.style.display = "block";
+      videoSaya.play().catch(function() {});
     }
 
     pcWebRTC = new RTCPeerConnection(konfigurasiIce);
@@ -3900,8 +3930,11 @@ auth.onAuthStateChanged(function(user) {
         }
       });
     } catch (err) {
+      console.error("Detail Error Panggilan:", err);
       tutupDanBersihkanCall(true);
-      alert("Gagal memulai panggilan. Pastikan izin mikrofon & kamera aktif.");
+      var namaErr = (err && err.name) ? err.name : "Error";
+      var pesanErr = (err && err.message) ? err.message : String(err || "");
+      alert("Gagal memulai panggilan (" + namaErr + "): " + pesanErr + "\n\nPastikan izin mikrofon & kamera aktif di pengaturan aplikasi.");
     }
   }
 
