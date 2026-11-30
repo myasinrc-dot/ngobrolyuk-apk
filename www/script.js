@@ -2481,6 +2481,22 @@ function dengarkanRuangGrup(idGrup) {
       } else if (terakhir.idPesan !== idPesanTerakhirNotif[idGrup]) {
         idPesanTerakhirNotif[idGrup] = terakhir.idPesan;
         if (terakhir.pengirimNomor !== nomorHpSaya && !terakhir.sistem) {
+          if (!dataGrupSaya[idGrup] && nomorHpSaya) {
+            var cacheG = JSON.parse(localStorage.getItem("cacheMetaGrup_" + nomorHpSaya) || "{}");
+            var metaPulih = cacheG[idGrup];
+            if (metaPulih && metaPulih.nama) {
+              dataGrupSaya[idGrup] = metaPulih;
+              database.ref("grup_user/" + nomorHpSaya + "/" + idGrup).set(metaPulih);
+            } else if (terakhir.pengirimNomor) {
+              database.ref("grup_user/" + terakhir.pengirimNomor + "/" + idGrup).once("value", function(snapTeman) {
+                var infoDariTeman = snapTeman.val();
+                if (infoDariTeman && infoDariTeman.anggota && infoDariTeman.anggota[nomorHpSaya]) {
+                  dataGrupSaya[idGrup] = infoDariTeman;
+                  database.ref("grup_user/" + nomorHpSaya + "/" + idGrup).set(infoDariTeman);
+                }
+              });
+            }
+          }
           if (!sedangMembukaChat(idGrup) || tipeObrolanAktif !== "grup" || document.hidden) {
             var infoG = dataGrupSaya[idGrup] || {};
             var namaGrup = infoG.nama || "Grup NgobrolYuk";
@@ -3422,6 +3438,12 @@ function mulaiSinkronisasiData() {
 
   database.ref("grup_user/" + nomorHpSaya).on("value", function(snapshot) {
     dataGrupSaya = snapshot.val() || {};
+    var cacheGrupLokal = JSON.parse(localStorage.getItem("cacheMetaGrup_" + nomorHpSaya) || "{}");
+    var kunciG = Object.keys(dataGrupSaya);
+    for (var cg = 0; cg < kunciG.length; cg++) {
+      cacheGrupLokal[kunciG[cg]] = dataGrupSaya[kunciG[cg]];
+    }
+    localStorage.setItem("cacheMetaGrup_" + nomorHpSaya, JSON.stringify(cacheGrupLokal));
     var daftarIdGrup = Object.keys(dataGrupSaya);
     for (var j = 0; j < daftarIdGrup.length; j++) {
       dengarkanRuangGrup(daftarIdGrup[j]);
