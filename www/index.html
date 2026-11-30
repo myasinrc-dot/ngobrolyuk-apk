@@ -269,7 +269,7 @@
 
     <!-- BARIS KETIK KAPSUL WHATSAPP + TOMBOL BULAT HIJAU -->
     <div id="baris-kirim">
-      <input type="file" id="input-foto-chat" accept="image/*" style="display: none;">
+      <input type="file" id="input-foto-chat" accept="image/*,video/*" style="display: none;">
       <div class="kapsul-input-wa">
         <div id="indikator-rekam-vn" style="display: none;">
           <span style="color: #d32f2f; font-weight: bold;">🔴 <span id="timer-rekam-vn">00:00</span></span>
@@ -603,7 +603,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=47"></script>
+  <script src="script.js?v=48"></script>
   <script>
     (function() {
       var sedangReload = false;
@@ -654,7 +654,7 @@
         navigator.serviceWorker.addEventListener("controllerchange", function() {
           paksaHapusCacheDanReload("sw" + Date.now());
         });
-        navigator.serviceWorker.register("sw.js?v=47", { updateViaCache: "none" }).then(function(reg) {
+        navigator.serviceWorker.register("sw.js?v=48", { updateViaCache: "none" }).then(function(reg) {
           reg.update();
         });
       }

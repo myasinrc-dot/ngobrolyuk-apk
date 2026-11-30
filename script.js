@@ -1985,7 +1985,29 @@ function tampilkanPesan() {
       bubble.appendChild(spanTeks);
     }
 
-    if (item.sekaliLihat || item.gambar || item.sudahDibuka || item.kadaluarsa) {
+    if (item.videoData) {
+      var kotakVideo = document.createElement("div");
+      kotakVideo.style.marginTop = "4px";
+      var pemutarVideo = document.createElement("video");
+      pemutarVideo.src = item.videoData;
+      pemutarVideo.controls = true;
+      pemutarVideo.playsInline = true;
+      pemutarVideo.style.maxWidth = "240px";
+      pemutarVideo.style.maxHeight = "300px";
+      pemutarVideo.style.borderRadius = "10px";
+      pemutarVideo.style.display = "block";
+      pemutarVideo.style.background = "#000";
+      kotakVideo.appendChild(pemutarVideo);
+      if (item.infoUkuranAsli) {
+        var ketVid = document.createElement("small");
+        ketVid.textContent = "ðŸŽ¬ " + item.infoUkuranAsli;
+        ketVid.style.display = "block";
+        ketVid.style.marginTop = "4px";
+        ketVid.style.opacity = "0.8";
+        kotakVideo.appendChild(ketVid);
+      }
+      bubble.appendChild(kotakVideo);
+    } else if (item.sekaliLihat || item.gambar || item.sudahDibuka || item.kadaluarsa) {
       var kotakFoto = document.createElement("div");
       var sudahTerhapus = !item.gambar || item.sudahDibuka || item.kadaluarsa;
 
@@ -2119,6 +2141,38 @@ inputPesan.addEventListener("keypress", function(event) {
   }
 });
 
+function kirimVideoKeObrolan(dataVideoBase64, namaFileVideo, infoUkuranVideo) {
+  if (kontakAktif === "" || nomorHpSaya === "" || !dataVideoBase64) return;
+  if (tipeObrolanAktif === "pribadi" && (daftarBlokirSaya[kontakAktif] || diblokirOlehLawan)) {
+    alert("Tidak dapat mengirim video ke kontak yang diblokir.");
+    return;
+  }
+  var payloadVideo = {
+    pengirimNomor: nomorHpSaya,
+    pengirimNama: namaSaya,
+    videoData: dataVideoBase64,
+    namaFileAsli: namaFileVideo || "Video.mp4",
+    infoUkuranAsli: infoUkuranVideo || "Video",
+    waktu: ambilJamSekarang(),
+    timestamp: Date.now()
+  };
+  if (tipeObrolanAktif === "grup") {
+    database.ref("chat_grup/" + kontakAktif).push(payloadVideo);
+    var infoG = dataGrupSaya[kontakAktif] || {};
+    var anggotaG = infoG.anggota ? Object.keys(infoG.anggota) : [];
+    for (var i = 0; i < anggotaG.length; i++) {
+      kirimAntreanNotifKePenerima(anggotaG[i], infoG.nama || "Grup NgobrolYuk", namaSaya + ": ðŸŽ¬ Mengirim video", kontakAktif, "grup");
+    }
+  } else {
+    var idRuang = buatIdRuang(nomorHpSaya, kontakAktif);
+    payloadVideo.dibaca = false;
+    database.ref("kontak_user/" + nomorHpSaya + "/" + kontakAktif).update({ nomor: kontakAktif });
+    database.ref("kontak_user/" + kontakAktif + "/" + nomorHpSaya).update({ nomor: nomorHpSaya });
+    database.ref("chat_pribadi/" + idRuang).push(payloadVideo);
+    kirimAntreanNotifKePenerima(kontakAktif, namaSaya, "ðŸŽ¬ Mengirim video", nomorHpSaya, "pribadi");
+  }
+}
+
 function kirimFotoKualitasAsli(dataGambarAsli, namaFileAsli, infoUkuranAsli) {
   if (kontakAktif === "" || nomorHpSaya === "" || !dataGambarAsli) {
     return;
@@ -2194,6 +2248,21 @@ inputFotoChat.addEventListener("change", function() {
   var ukuranMb = (file.size / (1024 * 1024)).toFixed(2);
   var infoUkuran = (ukuranMb >= 1 ? (ukuranMb + " MB") : (Math.round(file.size / 1024) + " KB")) + " • Kualitas Asli";
 
+  if (file.type && file.type.indexOf("video/") === 0) {
+    if (file.size > 7 * 1024 * 1024) {
+      alert("Ukuran video maksimal 7 MB agar terkirim cepat tanpa membebani memori.");
+      this.value = "";
+      return;
+    }
+    var pembacaVid = new FileReader();
+    pembacaVid.onload = function(evVid) {
+      var ukuranMb = (file.size / (1024 * 1024)).toFixed(1) + " MB";
+      kirimVideoKeObrolan(evVid.target.result, file.name, ukuranMb);
+    };
+    pembacaVid.readAsDataURL(file);
+    this.value = "";
+    return;
+  }
   var uObj = URL.createObjectURL(file);
   var imgT = new Image();
   imgT.onload = function() {
@@ -3854,19 +3923,79 @@ auth.onAuthStateChanged(function(user) {
   var tombolTutupKameraChat = document.querySelector("#tombol-tutup-kamera-chat");
   var tombolBalikKameraChat = document.querySelector("#tombol-balik-kamera-chat");
   var tombolJepretKameraChat = document.querySelector("#tombol-jepret-kamera-chat");
+  var intiTombolRanaWa = document.querySelector("#inti-tombol-rana-wa");
+  var tombolFlashKameraChat = document.querySelector("#tombol-flash-kamera-chat");
+  var tombolGaleriDalamKamera = document.querySelector("#tombol-galeri-dalam-kamera");
+  var tabModeVideoKamera = document.querySelector("#tab-mode-video-kamera");
+  var tabModeFotoKamera = document.querySelector("#tab-mode-foto-kamera");
+  var badgeTimerVideoKamera = document.querySelector("#badge-timer-video-kamera");
   var videoKameraChat = document.querySelector("#video-kamera-chat");
   var kanvasKameraChat = document.querySelector("#kanvas-kamera-chat");
 
   var streamKameraChat = null;
   var modeKameraChat = "environment";
+  var modeTangkapanKamera = "foto";
+  var flashAktifKamera = false;
+  var perekamVideoKamera = null;
+  var potonganRekamanVideo = [];
+  var sedangRekamVideoKamera = false;
+  var timerVideoInterval = null;
+  var detikVideoKamera = 0;
+
+  function aturModeTangkapanWa(modeBaru) {
+    if (sedangRekamVideoKamera) return;
+    modeTangkapanKamera = modeBaru;
+    if (modeBaru === "video") {
+      if (tabModeVideoKamera) { tabModeVideoKamera.style.background = "rgba(255,255,255,0.22)"; tabModeVideoKamera.style.color = "#fff"; }
+      if (tabModeFotoKamera) { tabModeFotoKamera.style.background = "transparent"; tabModeFotoKamera.style.color = "rgba(255,255,255,0.75)"; }
+      if (intiTombolRanaWa) { intiTombolRanaWa.style.background = "#e53935"; intiTombolRanaWa.style.borderRadius = "50%"; intiTombolRanaWa.style.transform = "scale(1)"; }
+    } else {
+      if (tabModeFotoKamera) { tabModeFotoKamera.style.background = "rgba(255,255,255,0.22)"; tabModeFotoKamera.style.color = "#fff"; }
+      if (tabModeVideoKamera) { tabModeVideoKamera.style.background = "transparent"; tabModeVideoKamera.style.color = "rgba(255,255,255,0.75)"; }
+      if (intiTombolRanaWa) { intiTombolRanaWa.style.background = "#fff"; intiTombolRanaWa.style.borderRadius = "50%"; intiTombolRanaWa.style.transform = "scale(1)"; }
+    }
+  }
+
+  function terapkanFlashStream(stream, nyala) {
+    if (!stream) return;
+    var vTracks = stream.getVideoTracks();
+    if (!vTracks || vTracks.length === 0) return;
+    var track = vTracks[0];
+    if (track.applyConstraints) {
+      track.applyConstraints({ advanced: [{ torch: nyala }] }).catch(function() {});
+    }
+  }
+
+  function hentikanRekamanVideoJikaAktif(batalKirim) {
+    if (timerVideoInterval) { clearInterval(timerVideoInterval); timerVideoInterval = null; }
+    if (badgeTimerVideoKamera) badgeTimerVideoKamera.style.display = "none";
+    if (perekamVideoKamera && perekamVideoKamera.state !== "inactive") {
+      if (batalKirim) perekamVideoKamera.onstop = null;
+      try { perekamVideoKamera.stop(); } catch (e) {}
+    }
+    sedangRekamVideoKamera = false;
+    aturModeTangkapanWa(modeTangkapanKamera);
+  }
 
   function matikanKameraChat() {
+    hentikanRekamanVideoJikaAktif(true);
+    flashAktifKamera = false;
+    if (tombolFlashKameraChat) tombolFlashKameraChat.style.background = "rgba(0,0,0,0.45)";
     if (streamKameraChat) {
       var tracks = streamKameraChat.getTracks();
       for (var i = 0; i < tracks.length; i++) tracks[i].stop();
       streamKameraChat = null;
     }
     if (videoKameraChat) videoKameraChat.srcObject = null;
+  }
+
+  function tutupModalKameraDariTombolAtauBack(dariBack) {
+    if (!modalKameraChat || modalKameraChat.style.display === "none") return;
+    matikanKameraChat();
+    modalKameraChat.style.display = "none";
+    if (!dariBack && window.history && window.history.state && window.history.state.modalOverlay === "kamera") {
+      window.history.back();
+    }
   }
 
   function nyalakanKameraChat() {
@@ -3879,17 +4008,28 @@ auth.onAuthStateChanged(function(user) {
     navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: modeKameraChat,
-        width: { ideal: 1920 },
-        height: { ideal: 1080 }
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
       },
-      audio: false
+      audio: (modeTangkapanKamera === "video")
     }).then(function(stream) {
       streamKameraChat = stream;
       videoKameraChat.srcObject = stream;
+      videoKameraChat.style.transform = (modeKameraChat === "user") ? "scaleX(-1)" : "none";
       videoKameraChat.play();
-    }).catch(function(err) {
-      alert("Izin kamera ditolak atau sedang dipakai aplikasi lain: " + err.message);
-      modalKameraChat.style.display = "none";
+    }).catch(function() {
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: modeKameraChat },
+        audio: false
+      }).then(function(stream2) {
+        streamKameraChat = stream2;
+        videoKameraChat.srcObject = stream2;
+        videoKameraChat.style.transform = (modeKameraChat === "user") ? "scaleX(-1)" : "none";
+        videoKameraChat.play();
+      }).catch(function(err) {
+        alert("Izin kamera ditolak atau sedang dipakai aplikasi lain: " + err.message);
+        modalKameraChat.style.display = "none";
+      });
     });
   }
 
@@ -3899,13 +4039,49 @@ auth.onAuthStateChanged(function(user) {
         alert("Tambahkan atau pilih kontak/grup terlebih dahulu.");
         return;
       }
+      aturModeTangkapanWa("foto");
       modalKameraChat.style.display = "flex";
+      if (window.history && window.history.pushState) {
+        window.history.pushState({ modalOverlay: "kamera" }, "");
+      }
       nyalakanKameraChat();
+    });
+  }
+
+  if (tabModeFotoKamera) {
+    tabModeFotoKamera.addEventListener("click", function() {
+      if (modeTangkapanKamera === "foto") return;
+      aturModeTangkapanWa("foto");
+      nyalakanKameraChat();
+    });
+  }
+
+  if (tabModeVideoKamera) {
+    tabModeVideoKamera.addEventListener("click", function() {
+      if (modeTangkapanKamera === "video") return;
+      aturModeTangkapanWa("video");
+      nyalakanKameraChat();
+    });
+  }
+
+  if (tombolFlashKameraChat) {
+    tombolFlashKameraChat.addEventListener("click", function() {
+      flashAktifKamera = !flashAktifKamera;
+      tombolFlashKameraChat.style.background = flashAktifKamera ? "#f59e0b" : "rgba(0,0,0,0.45)";
+      terapkanFlashStream(streamKameraChat, flashAktifKamera);
+    });
+  }
+
+  if (tombolGaleriDalamKamera) {
+    tombolGaleriDalamKamera.addEventListener("click", function() {
+      tutupModalKameraDariTombolAtauBack(false);
+      if (inputFotoChat) inputFotoChat.click();
     });
   }
 
   if (tombolBalikKameraChat) {
     tombolBalikKameraChat.addEventListener("click", function() {
+      if (sedangRekamVideoKamera) return;
       modeKameraChat = (modeKameraChat === "environment") ? "user" : "environment";
       nyalakanKameraChat();
     });
@@ -3913,31 +4089,130 @@ auth.onAuthStateChanged(function(user) {
 
   if (tombolTutupKameraChat) {
     tombolTutupKameraChat.addEventListener("click", function() {
-      matikanKameraChat();
-      modalKameraChat.style.display = "none";
+      tutupModalKameraDariTombolAtauBack(false);
     });
   }
 
   if (tombolJepretKameraChat) {
     tombolJepretKameraChat.addEventListener("click", function() {
-      if (!videoKameraChat || !videoKameraChat.videoWidth) return;
+      if (!streamKameraChat || !videoKameraChat) return;
+
+      if (modeTangkapanKamera === "video") {
+        if (!sedangRekamVideoKamera) {
+          if (typeof MediaRecorder === "undefined") {
+            alert("Perangkat tidak mendukung perekaman video langsung.");
+            return;
+          }
+          potonganRekamanVideo = [];
+          var opsiRec = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? { mimeType: "video/webm;codecs=vp8", videoBitsPerSecond: 900000 } : { videoBitsPerSecond: 900000 };
+          try {
+            perekamVideoKamera = new MediaRecorder(streamKameraChat, opsiRec);
+          } catch (e) {
+            perekamVideoKamera = new MediaRecorder(streamKameraChat);
+          }
+          perekamVideoKamera.ondataavailable = function(ev) {
+            if (ev.data && ev.data.size > 0) potonganRekamanVideo.push(ev.data);
+          };
+          perekamVideoKamera.onstop = function() {
+            var blobVideo = new Blob(potonganRekamanVideo, { type: "video/webm" });
+            if (blobVideo.size > 7 * 1024 * 1024) {
+              alert("Durasi video terlalu besar (>7 MB). Coba rekam video yang lebih singkat.");
+              return;
+            }
+            var reader = new FileReader();
+            reader.onload = function(rEv) {
+              var durasiTeks = (detikVideoKamera || 1) + " dtk â€¢ " + (blobVideo.size / (1024 * 1024)).toFixed(1) + " MB";
+              tutupModalKameraDariTombolAtauBack(false);
+              kirimVideoKeObrolan(rEv.target.result, "Video-NgobrolYuk-" + Date.now() + ".webm", durasiTeks);
+            };
+            reader.readAsDataURL(blobVideo);
+          };
+          perekamVideoKamera.start(250);
+          sedangRekamVideoKamera = true;
+          detikVideoKamera = 0;
+          if (intiTombolRanaWa) { intiTombolRanaWa.style.borderRadius = "8px"; intiTombolRanaWa.style.transform = "scale(0.55)"; }
+          if (badgeTimerVideoKamera) { badgeTimerVideoKamera.textContent = "â— 00:00"; badgeTimerVideoKamera.style.display = "block"; }
+          timerVideoInterval = setInterval(function() {
+            detikVideoKamera++;
+            var m = String(Math.floor(detikVideoKamera / 60)).padStart(2, "0");
+            var d = String(detikVideoKamera % 60).padStart(2, "0");
+            if (badgeTimerVideoKamera) badgeTimerVideoKamera.textContent = "â— " + m + ":" + d;
+            if (detikVideoKamera >= 25) {
+              hentikanRekamanVideoJikaAktif(false);
+            }
+          }, 1000);
+        } else {
+          hentikanRekamanVideoJikaAktif(false);
+        }
+        return;
+      }
+
+      if (!videoKameraChat.videoWidth) return;
       var lebarAsli = videoKameraChat.videoWidth;
       var tinggiAsli = videoKameraChat.videoHeight;
       kanvasKameraChat.width = lebarAsli;
       kanvasKameraChat.height = tinggiAsli;
 
       var ctx = kanvasKameraChat.getContext("2d");
+      if (modeKameraChat === "user") {
+        ctx.translate(lebarAsli, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.drawImage(videoKameraChat, 0, 0, lebarAsli, tinggiAsli);
 
-      var dataUrlAsli = kanvasKameraChat.toDataURL("image/jpeg", 0.92);
-      var infoDimensi = lebarAsli + "x" + tinggiAsli + " • Kamera Asli (Tanpa Crop)";
+      var dataUrlAsli = kanvasKameraChat.toDataURL("image/jpeg", 0.90);
+      var infoDimensi = lebarAsli + "x" + tinggiAsli + " â€¢ Kamera Asli";
 
-      matikanKameraChat();
-      modalKameraChat.style.display = "none";
+      tutupModalKameraDariTombolAtauBack(false);
       kirimFotoKualitasAsli(dataUrlAsli, "Kamera-NgobrolYuk-" + Date.now() + ".jpg", infoDimensi);
     });
   }
 
+  // Dukungan Flash di Modal Scan QR & Tombol Back HP untuk menutup Kamera / Scan QR
+  var tombolFlashQr = document.querySelector("#tombol-flash-qr");
+  var flashQrAktif = false;
+  if (tombolFlashQr) {
+    tombolFlashQr.addEventListener("click", function() {
+      var vidQr = document.querySelector("#video-scanner-qr");
+      if (!vidQr || !vidQr.srcObject) return;
+      flashQrAktif = !flashQrAktif;
+      tombolFlashQr.style.background = flashQrAktif ? "#f59e0b" : "rgba(0,0,0,0.45)";
+      terapkanFlashStream(vidQr.srcObject, flashQrAktif);
+    });
+  }
+
+  var modalScanQrEl = document.querySelector("#modal-scan-qr");
+  if (modalScanQrEl && typeof MutationObserver !== "undefined") {
+    var obsQr = new MutationObserver(function() {
+      if (modalScanQrEl.style.display !== "none") {
+        if (window.history && window.history.pushState && (!window.history.state || window.history.state.modalOverlay !== "scan_qr")) {
+          window.history.pushState({ modalOverlay: "scan_qr" }, "");
+        }
+      }
+    });
+    obsQr.observe(modalScanQrEl, { attributes: true, attributeFilter: ["style"] });
+  }
+
+  window.addEventListener("popstate", function() {
+    if (modalKameraChat && modalKameraChat.style.display !== "none") {
+      tutupModalKameraDariTombolAtauBack(true);
+    }
+    if (modalScanQrEl && modalScanQrEl.style.display !== "none") {
+      var btnTutupQr = document.querySelector("#tombol-tutup-modal-scan");
+      if (btnTutupQr) btnTutupQr.click();
+    }
+  });
+
+  document.addEventListener("backbutton", function(ev) {
+    if (modalKameraChat && modalKameraChat.style.display !== "none") {
+      ev.preventDefault();
+      tutupModalKameraDariTombolAtauBack(true);
+    } else if (modalScanQrEl && modalScanQrEl.style.display !== "none") {
+      ev.preventDefault();
+      var btnTutupQr = document.querySelector("#tombol-tutup-modal-scan");
+      if (btnTutupQr) btnTutupQr.click();
+    }
+  }, false);
   // Pancing izin kamera & mikrofon otomatis sejak awal
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
     navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(s) {
