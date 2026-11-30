@@ -209,6 +209,7 @@
         <div id="dropdown-menu-chat-wa" style="display: none;">
           <button type="button" id="tombol-lihat-profil-kontak" style="display: none;">👤 Lihat Profil</button>
           <button type="button" id="tombol-info-grup" style="display: none;">👥 Info & Anggota Grup</button>
+          <button type="button" id="tombol-buka-cari-chat">Cari Pesan</button>
           <button type="button" id="tombol-lihat-pesan-bintang">⭐ Pesan Berbintang</button>
           <button type="button" id="tombol-blokir-kontak" style="display: none;">🚫 Blokir</button>
           <button type="button" id="tombol-hapus">🗑️ Bersihkan Chat</button>
@@ -226,6 +227,9 @@
       <div class="kanan-aksi-pesan">
         <button type="button" id="aksi-balas-pesan" title="Balas">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+        </button>
+        <button type="button" id="aksi-pin-pesan" title="Sematkan Pesan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
         </button>
         <button type="button" id="aksi-bintang-pesan" title="Pesan Berbintang">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -254,6 +258,27 @@
         <button type="button" id="tombol-banner-simpan">Simpan Kontak</button>
         <button type="button" id="tombol-banner-blokir" class="tombol-bahaya">Blokir</button>
       </div>
+    </div>
+
+    <!-- BAR PENCARIAN PESAN DALAM OBROLAN -->
+    <div id="bar-cari-dalam-chat" style="display: none; align-items: center; gap: 8px; padding: 8px 12px; background: #f0f2f5; border-bottom: 1px solid #d1d7db; z-index: 5;">
+      <input type="text" id="input-cari-dalam-chat" placeholder="Cari kata dalam obrolan ini..." style="flex: 1; padding: 7px 12px; border-radius: 18px; border: 1px solid #ccd0d5; font-size: 13px; outline: none; background: #fff;">
+      <span id="info-hasil-cari-chat" style="font-size: 12px; color: #54656f; white-space: nowrap;">0</span>
+      <button type="button" id="tombol-cari-sebelumnya" title="Sebelumnya" style="border: none; background: transparent; font-size: 16px; cursor: pointer; padding: 2px 6px;">&#9650;</button>
+      <button type="button" id="tombol-cari-berikutnya" title="Berikutnya" style="border: none; background: transparent; font-size: 16px; cursor: pointer; padding: 2px 6px;">&#9660;</button>
+      <button type="button" id="tombol-tutup-cari-chat" title="Tutup Pencarian" style="border: none; background: transparent; font-size: 18px; cursor: pointer; padding: 2px 6px; color: #54656f;">&#10005;</button>
+    </div>
+
+    <!-- BANNER PESAN TERSEMAT (PIN MESSAGE) -->
+    <div id="banner-pin-pesan" style="display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: #ffffff; border-bottom: 1px solid #e9edef; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; z-index: 4;">
+      <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; flex: 1;">
+        <span style="color: #008069; font-weight: 700; font-size: 13px;">[PIN]</span>
+        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
+          <strong id="pin-nama-pengirim" style="font-size: 12px; color: #008069; display: block;">Pesan Tersemat</strong>
+          <small id="pin-isi-teks" style="font-size: 12px; color: #54656f;">Isi pesan...</small>
+        </div>
+      </div>
+      <button type="button" id="tombol-lepas-pin-pesan" title="Lepas Sematan" style="border: none; background: transparent; color: #667781; font-size: 16px; padding: 4px 8px; cursor: pointer;">&#10005;</button>
     </div>
 
     <div id="isi-pesan"></div>
@@ -628,7 +653,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=51"></script>
+  <script src="script.js?v=52"></script>
   <script>
     (function() {
       var sedangReload = false;
@@ -679,7 +704,7 @@
         navigator.serviceWorker.addEventListener("controllerchange", function() {
           paksaHapusCacheDanReload("sw" + Date.now());
         });
-        navigator.serviceWorker.register("sw.js?v=51", { updateViaCache: "none" }).then(function(reg) {
+        navigator.serviceWorker.register("sw.js?v=52", { updateViaCache: "none" }).then(function(reg) {
           reg.update();
         });
       }
