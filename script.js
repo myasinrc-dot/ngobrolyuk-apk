@@ -1952,7 +1952,36 @@ function tampilkanPesan() {
       bubble.appendChild(kartuDiv);
     } else if (item.teks) {
       var spanTeks = document.createElement("span");
-      spanTeks.textContent = item.teks;
+      var regexUrl = /(https?:\/\/[^\s<>"']+)/gi;
+      var bagianTeks = String(item.teks).split(regexUrl);
+      for (var idxBag = 0; idxBag < bagianTeks.length; idxBag++) {
+        var segmen = bagianTeks[idxBag];
+        if (!segmen) continue;
+        if (/^https?:\/\/[^\s<>"']+$/i.test(segmen)) {
+          var tautan = document.createElement("a");
+          tautan.href = segmen;
+          tautan.textContent = segmen;
+          tautan.target = "_blank";
+          tautan.rel = "noopener noreferrer";
+          tautan.style.color = "#0b57d0";
+          tautan.style.textDecoration = "underline";
+          tautan.style.wordBreak = "break-all";
+          tautan.addEventListener("click", function(ev) {
+            ev.stopPropagation();
+            try {
+              var uObj = new URL(this.href);
+              var kodeGrup = uObj.searchParams.get("grup");
+              if (kodeGrup && typeof prosesGabungGrupDariLink === "function") {
+                ev.preventDefault();
+                prosesGabungGrupDariLink(kodeGrup);
+              }
+            } catch (e) {}
+          });
+          spanTeks.appendChild(tautan);
+        } else {
+          spanTeks.appendChild(document.createTextNode(segmen));
+        }
+      }
       bubble.appendChild(spanTeks);
     }
 
