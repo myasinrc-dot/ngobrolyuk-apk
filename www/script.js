@@ -3618,7 +3618,7 @@ auth.onAuthStateChanged(function(user) {
     });
   }
 
-  var VERSI_APK_TERKUNCI_LAMA = "1.2.4";
+  var VERSI_APK_TERKUNCI_LAMA = "1.2.5";
   var dataUpdateServer = null;
 
   function bacaVersiAplikasiTerpasang() {
@@ -3634,7 +3634,7 @@ auth.onAuthStateChanged(function(user) {
       return VERSI_APK_TERKUNCI_LAMA;
     }
 
-    return (dataUpdateServer && dataUpdateServer.versiTerbaru) ? dataUpdateServer.versiTerbaru : "1.2.4";
+    return (dataUpdateServer && dataUpdateServer.versiTerbaru) ? dataUpdateServer.versiTerbaru : "1.2.5";
   }
 
   var VERSI_APLIKASI_SAAT_INI = bacaVersiAplikasiTerpasang();
