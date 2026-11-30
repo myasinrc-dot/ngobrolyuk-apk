@@ -210,6 +210,8 @@
           <button type="button" id="tombol-lihat-profil-kontak" style="display: none;">👤 Lihat Profil</button>
           <button type="button" id="tombol-info-grup" style="display: none;">👥 Info & Anggota Grup</button>
           <button type="button" id="tombol-buka-cari-chat">Cari Pesan</button>
+          <button type="button" id="tombol-menu-pesan-sementara">Pesan Sementara</button>
+          <button type="button" id="tombol-menu-pesan-terjadwal">Jadwalkan Pesan</button>
           <button type="button" id="tombol-lihat-pesan-bintang">⭐ Pesan Berbintang</button>
           <button type="button" id="tombol-blokir-kontak" style="display: none;">🚫 Blokir</button>
           <button type="button" id="tombol-hapus">🗑️ Bersihkan Chat</button>
@@ -284,6 +286,12 @@
     <div id="isi-pesan"></div>
 
     <!-- KOTAK PRATINJAU BALASAN (QUOTE REPLY) DI ATAS KOLOM KETIK -->
+    <!-- BANNER STATUS PESAN SEMENTARA & PESAN TERJADWAL -->
+    <div id="info-fitur-tahap2-chat" style="display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 14px; background: #e8f5e9; border-top: 1px solid #c8e6c9; font-size: 12px; color: #1b5e20;">
+      <span id="teks-status-tahap2-chat">Pesan sementara aktif</span>
+      <button type="button" id="tombol-kelola-tahap2-chat" style="border: none; background: transparent; color: #008069; font-weight: 700; cursor: pointer; text-decoration: underline;">Atur</button>
+    </div>
+
     <div id="kotak-balas-aktif" style="display: none;">
       <div class="isi-kotak-balas">
         <strong id="balas-nama-pengirim">Anda</strong>
@@ -653,7 +661,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=52"></script>
+  <script src="script.js?v=53"></script>
   <script>
     (function() {
       var sedangReload = false;
@@ -704,11 +712,58 @@
         navigator.serviceWorker.addEventListener("controllerchange", function() {
           paksaHapusCacheDanReload("sw" + Date.now());
         });
-        navigator.serviceWorker.register("sw.js?v=52", { updateViaCache: "none" }).then(function(reg) {
+        navigator.serviceWorker.register("sw.js?v=53", { updateViaCache: "none" }).then(function(reg) {
           reg.update();
         });
       }
     })();
   </script>
+  <!-- MODAL TAHAP 2: PESAN SEMENTARA (DISAPPEARING MESSAGES) -->
+  <div id="modal-pesan-sementara" class="lapisan-modal" style="display: none;">
+    <div class="kotak-modal">
+      <div class="header-modal">
+        <h3>Pesan Sementara</h3>
+        <button type="button" id="tombol-tutup-modal-sementara" class="tombol-tutup-modal">&#10005;</button>
+      </div>
+      <p class="keterangan-modal">Pesan baru dan lama dalam obrolan ini akan otomatis terhapus dari sistem setelah melewati durasi yang dipilih.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin: 10px 0;">
+        <button type="button" class="tombol-opsi-sementara tombol-sekunder" data-durasi="0">Mati (Simpan Normal)</button>
+        <button type="button" class="tombol-opsi-sementara tombol-sekunder" data-durasi="86400000">1 Hari (24 Jam)</button>
+        <button type="button" class="tombol-opsi-sementara tombol-sekunder" data-durasi="604800000">1 Minggu (7 Hari)</button>
+        <button type="button" class="tombol-opsi-sementara tombol-sekunder" data-durasi="2592000000">1 Bulan (30 Hari)</button>
+      </div>
+      <small id="status-modal-sementara" style="color: #008069; text-align: center;"></small>
+    </div>
+  </div>
+
+  <!-- MODAL TAHAP 2: PESAN TERJADWAL (SCHEDULED MESSAGES) -->
+  <div id="modal-pesan-terjadwal" class="lapisan-modal" style="display: none;">
+    <div class="kotak-modal">
+      <div class="header-modal">
+        <h3>Jadwalkan Pesan</h3>
+        <button type="button" id="tombol-tutup-modal-jadwal" class="tombol-tutup-modal">&#10005;</button>
+      </div>
+      <p class="keterangan-modal">Pesan akan terkirim otomatis sesuai waktu yang diatur saat aplikasi terbuka.</p>
+      <input type="text" id="input-teks-pesan-jadwal" placeholder="Ketik isi pesan yang akan dijadwalkan...">
+      <input type="datetime-local" id="input-waktu-pesan-jadwal">
+      <button type="button" id="tombol-simpan-pesan-jadwal">Simpan Jadwal Kirim</button>
+      <div id="daftar-antrean-pesan-jadwal" style="margin-top: 10px; max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL TAHAP 2: MANAJEMEN OBROLAN (PIN CHAT & MUTE NOTIFIKASI) -->
+  <div id="modal-manajemen-obrolan" class="lapisan-modal" style="display: none;">
+    <div class="kotak-modal" style="max-width: 320px;">
+      <div class="header-modal">
+        <h3 id="judul-manajemen-obrolan">Opsi Obrolan</h3>
+        <button type="button" id="tombol-tutup-manajemen-obrolan" class="tombol-tutup-modal">&#10005;</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">
+        <button type="button" id="tombol-toggle-pin-chat" class="tombol-sekunder">Sematkan Obrolan di Atas</button>
+        <button type="button" id="tombol-toggle-mute-chat" class="tombol-sekunder">Bisukan Notifikasi</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

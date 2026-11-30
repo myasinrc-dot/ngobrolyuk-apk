@@ -5240,3 +5240,424 @@ auth.onAuthStateChanged(function(user) {
     }
   }, 450);
 })();
+// ============================================================================
+// MODUL TAHAP 2 (v=53): PIN CHAT, MUTE NOTIFIKASI, PESAN SEMENTARA & TERJADWAL
+// ============================================================================
+(function() {
+  var KEY_PIN_CHAT = "ngobrolyuk_pin_chat_v1";
+  var KEY_MUTE_CHAT = "ngobrolyuk_mute_chat_v1";
+  var KEY_JADWAL_PESAN = "ngobrolyuk_jadwal_pesan_v1";
+
+  var targetManajemenAktif = null;
+  var refAturanSementara = null;
+  var durasiSementaraRuangIni = 0;
+  var ruangTerakhirTahap2 = "";
+
+  function bacaJsonStorage(kunci, fallback) {
+    try {
+      var raw = localStorage.getItem(kunci);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function simpanJsonStorage(kunci, data) {
+    try { localStorage.setItem(kunci, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function ambilIdRuangTahap2() {
+    if (typeof kontakAktif === "undefined" || !kontakAktif || typeof nomorHpSaya === "undefined" || !nomorHpSaya) return "";
+    if (typeof tipeObrolanAktif !== "undefined" && tipeObrolanAktif === "grup") {
+      return "grup_" + kontakAktif;
+    }
+    if (typeof buatIdRuang === "function") {
+      return "pribadi_" + buatIdRuang(nomorHpSaya, kontakAktif);
+    }
+    return "";
+  }
+
+  // --- A. MANAJEMEN OBROLAN: PIN CHAT & MUTE NOTIFIKASI ---
+  var modalManajemen = document.querySelector("#modal-manajemen-obrolan");
+  var judulManajemen = document.querySelector("#judul-manajemen-obrolan");
+  var btnTutupManajemen = document.querySelector("#tombol-tutup-manajemen-obrolan");
+  var btnTogglePinChat = document.querySelector("#tombol-toggle-pin-chat");
+  var btnToggleMuteChat = document.querySelector("#tombol-toggle-mute-chat");
+  var wadahKontakEl = document.querySelector("#daftar-kontak");
+
+  function terapkanPinDanMutePadaDaftarKontak() {
+    if (!wadahKontakEl) return;
+    var pinMap = bacaJsonStorage(KEY_PIN_CHAT, {});
+    var muteMap = bacaJsonStorage(KEY_MUTE_CHAT, {});
+    var items = Array.prototype.slice.call(wadahKontakEl.children);
+    if (items.length === 0) return;
+
+    var adaPinned = false;
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i];
+      var teksJudul = (el.querySelector("strong") ? el.querySelector("strong").textContent : el.innerText || "").trim();
+      var keyId = el.getAttribute("data-id") || el.getAttribute("data-nomor") || teksJudul.replace(/^\[PIN\]\s*/i, "").replace(/\s*\[MUTE\]$/i, "").trim();
+      el.setAttribute("data-kunci-manajemen", keyId);
+
+      var strongEl = el.querySelector("strong");
+      if (strongEl) {
+        var namaBersih = strongEl.textContent.replace(/^\[PIN\]\s*/i, "").replace(/\s*\[MUTE\]$/i, "").trim();
+        var labelBaru = (pinMap[keyId] ? "[PIN] " : "") + namaBersih + (muteMap[keyId] ? " [MUTE]" : "");
+        if (strongEl.textContent !== labelBaru) {
+          strongEl.textContent = labelBaru;
+        }
+      }
+      if (pinMap[keyId]) adaPinned = true;
+    }
+
+    if (adaPinned) {
+      var terurut = items.slice().sort(function(a, b) {
+        var kA = a.getAttribute("data-kunci-manajemen") || "";
+        var kB = b.getAttribute("data-kunci-manajemen") || "";
+        var pA = pinMap[kA] ? 1 : 0;
+        var pB = pinMap[kB] ? 1 : 0;
+        return pB - pA;
+      });
+      var berubah = false;
+      for (var j = 0; j < terurut.length; j++) {
+        if (wadahKontakEl.children[j] !== terurut[j]) {
+          berubah = true;
+          break;
+        }
+      }
+      if (berubah) {
+        for (var k = 0; k < terurut.length; k++) {
+          wadahKontakEl.appendChild(terurut[k]);
+        }
+      }
+    }
+  }
+
+  function bukaModalManajemenObrolan(kunciTarget, namaTampil) {
+    if (!modalManajemen || !kunciTarget) return;
+    targetManajemenAktif = kunciTarget;
+    var pinMap = bacaJsonStorage(KEY_PIN_CHAT, {});
+    var muteMap = bacaJsonStorage(KEY_MUTE_CHAT, {});
+    if (judulManajemen) judulManajemen.textContent = namaTampil || "Opsi Obrolan";
+    if (btnTogglePinChat) btnTogglePinChat.textContent = pinMap[kunciTarget] ? "Lepas Sematan Obrolan (Unpin)" : "Sematkan Obrolan di Atas (Pin)";
+    if (btnToggleMuteChat) btnToggleMuteChat.textContent = muteMap[kunciTarget] ? "Bunyikan Notifikasi (Unmute)" : "Bisukan Notifikasi (Mute)";
+    modalManajemen.style.display = "flex";
+  }
+
+  if (wadahKontakEl) {
+    var timerTahanKontak = null;
+    wadahKontakEl.addEventListener("touchstart", function(ev) {
+      var itemEl = ev.target.closest ? ev.target.closest("li, .item-kontak-wa") : null;
+      if (!itemEl) return;
+      var kunci = itemEl.getAttribute("data-kunci-manajemen") || (itemEl.querySelector("strong") ? itemEl.querySelector("strong").textContent : "");
+      timerTahanKontak = setTimeout(function() {
+        bukaModalManajemenObrolan(kunci, kunci);
+      }, 650);
+    }, { passive: true });
+    wadahKontakEl.addEventListener("touchend", function() { clearTimeout(timerTahanKontak); }, { passive: true });
+    wadahKontakEl.addEventListener("touchmove", function() { clearTimeout(timerTahanKontak); }, { passive: true });
+    wadahKontakEl.addEventListener("contextmenu", function(ev) {
+      var itemEl = ev.target.closest ? ev.target.closest("li, .item-kontak-wa") : null;
+      if (!itemEl) return;
+      ev.preventDefault();
+      var kunci = itemEl.getAttribute("data-kunci-manajemen") || (itemEl.querySelector("strong") ? itemEl.querySelector("strong").textContent : "");
+      bukaModalManajemenObrolan(kunci, kunci);
+    });
+
+    if (typeof MutationObserver !== "undefined") {
+      var obsKontak = new MutationObserver(function() {
+        terapkanPinDanMutePadaDaftarKontak();
+      });
+      obsKontak.observe(wadahKontakEl, { childList: true });
+    }
+  }
+
+  if (btnTogglePinChat) {
+    btnTogglePinChat.addEventListener("click", function() {
+      if (!targetManajemenAktif) return;
+      var pinMap = bacaJsonStorage(KEY_PIN_CHAT, {});
+      if (pinMap[targetManajemenAktif]) delete pinMap[targetManajemenAktif];
+      else pinMap[targetManajemenAktif] = Date.now();
+      simpanJsonStorage(KEY_PIN_CHAT, pinMap);
+      modalManajemen.style.display = "none";
+      terapkanPinDanMutePadaDaftarKontak();
+    });
+  }
+
+  if (btnToggleMuteChat) {
+    btnToggleMuteChat.addEventListener("click", function() {
+      if (!targetManajemenAktif) return;
+      var muteMap = bacaJsonStorage(KEY_MUTE_CHAT, {});
+      if (muteMap[targetManajemenAktif]) delete muteMap[targetManajemenAktif];
+      else muteMap[targetManajemenAktif] = true;
+      simpanJsonStorage(KEY_MUTE_CHAT, muteMap);
+      modalManajemen.style.display = "none";
+      terapkanPinDanMutePadaDaftarKontak();
+    });
+  }
+
+  if (btnTutupManajemen) {
+    btnTutupManajemen.addEventListener("click", function() { modalManajemen.style.display = "none"; });
+  }
+
+  // --- B. PESAN SEMENTARA (1 HARI / 1 MINGGU / 1 BULAN) ---
+  var btnMenuSementara = document.querySelector("#tombol-menu-pesan-sementara");
+  var modalSementara = document.querySelector("#modal-pesan-sementara");
+  var btnTutupSementara = document.querySelector("#tombol-tutup-modal-sementara");
+  var statusSementaraEl = document.querySelector("#status-modal-sementara");
+  var bannerInfoTahap2 = document.querySelector("#info-fitur-tahap2-chat");
+  var teksStatusTahap2 = document.querySelector("#teks-status-tahap2-chat");
+  var btnKelolaTahap2 = document.querySelector("#tombol-kelola-tahap2-chat");
+  var dropdownMenuEl = document.querySelector("#dropdown-menu-chat-wa");
+
+  function labelDurasiSementara(ms) {
+    if (!ms || ms <= 0) return "";
+    if (ms <= 86400000) return "1 Hari";
+    if (ms <= 604800000) return "1 Minggu";
+    return "1 Bulan";
+  }
+
+  function bersihkanPesanKadaluarsaRuang(idRuang, batasMs) {
+    if (!idRuang || !batasMs || batasMs <= 0 || typeof database === "undefined") return;
+    var pathDb = idRuang.indexOf("grup_") === 0
+      ? "chat_grup/" + idRuang.replace("grup_", "")
+      : "chat_pribadi/" + idRuang.replace("pribadi_", "");
+    var batasTimestamp = Date.now() - batasMs;
+
+    database.ref(pathDb).once("value").then(function(snap) {
+      snap.forEach(function(child) {
+        var d = child.val();
+        if (d && d.timestamp && d.timestamp < batasTimestamp) {
+          child.ref.remove();
+        }
+      });
+    }).catch(function() {});
+  }
+
+  function pasangListenerSementaraRuang(idRuang) {
+    if (refAturanSementara) {
+      try { refAturanSementara.off(); } catch (e) {}
+      refAturanSementara = null;
+    }
+    durasiSementaraRuangIni = 0;
+    if (!idRuang || typeof database === "undefined") return;
+
+    refAturanSementara = database.ref("aturan_sementara/" + idRuang);
+    refAturanSementara.on("value", function(snap) {
+      var val = snap.val();
+      durasiSementaraRuangIni = (val && val.durasiMs) ? Number(val.durasiMs) : 0;
+      perbaruiBannerStatusTahap2(idRuang);
+      if (durasiSementaraRuangIni > 0) {
+        bersihkanPesanKadaluarsaRuang(idRuang, durasiSementaraRuangIni);
+      }
+    });
+  }
+
+  if (btnMenuSementara) {
+    btnMenuSementara.addEventListener("click", function() {
+      if (dropdownMenuEl) dropdownMenuEl.style.display = "none";
+      if (!modalSementara) return;
+      if (statusSementaraEl) {
+        statusSementaraEl.textContent = durasiSementaraRuangIni > 0
+          ? "Aktif saat ini: " + labelDurasiSementara(durasiSementaraRuangIni)
+          : "Status saat ini: Mati";
+      }
+      modalSementara.style.display = "flex";
+    });
+  }
+
+  var tombolOpsiSementaraList = document.querySelectorAll(".tombol-opsi-sementara");
+  for (var idxS = 0; idxS < tombolOpsiSementaraList.length; idxS++) {
+    tombolOpsiSementaraList[idxS].addEventListener("click", function() {
+      var idR = ambilIdRuangTahap2();
+      if (!idR || typeof database === "undefined") return;
+      var durasiDipilih = Number(this.getAttribute("data-durasi") || "0");
+      if (durasiDipilih <= 0) {
+        database.ref("aturan_sementara/" + idR).remove();
+      } else {
+        database.ref("aturan_sementara/" + idR).set({
+          durasiMs: durasiDipilih,
+          diaturOleh: nomorHpSaya || "",
+          updatedAt: Date.now()
+        });
+      }
+      if (modalSementara) modalSementara.style.display = "none";
+    });
+  }
+
+  if (btnTutupSementara) {
+    btnTutupSementara.addEventListener("click", function() { modalSementara.style.display = "none"; });
+  }
+
+  // --- C. PESAN TERJADWAL (SCHEDULED MESSAGES) ---
+  var btnMenuJadwal = document.querySelector("#tombol-menu-pesan-terjadwal");
+  var modalJadwal = document.querySelector("#modal-pesan-terjadwal");
+  var btnTutupJadwal = document.querySelector("#tombol-tutup-modal-jadwal");
+  var inputTeksJadwal = document.querySelector("#input-teks-pesan-jadwal");
+  var inputWaktuJadwal = document.querySelector("#input-waktu-pesan-jadwal");
+  var btnSimpanJadwal = document.querySelector("#tombol-simpan-pesan-jadwal");
+  var daftarAntreanJadwalEl = document.querySelector("#daftar-antrean-pesan-jadwal");
+
+  function renderDaftarAntreanJadwal() {
+    if (!daftarAntreanJadwalEl) return;
+    var semuaJadwal = bacaJsonStorage(KEY_JADWAL_PESAN, []);
+    var idR = ambilIdRuangTahap2();
+    var milikRuang = semuaJadwal.filter(function(j) { return j.idRuang === idR; });
+    daftarAntreanJadwalEl.innerHTML = "";
+    if (milikRuang.length === 0) {
+      daftarAntreanJadwalEl.innerHTML = "<small style='color:#667781;text-align:center;'>Belum ada pesan terjadwal di obrolan ini.</small>";
+      return;
+    }
+    for (var i = 0; i < milikRuang.length; i++) {
+      var itemJ = milikRuang[i];
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f0f2f5;border-radius:8px;font-size:12px;";
+      var waktuStr = new Date(itemJ.waktuKirim).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      row.innerHTML = "<div style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;'><strong>" + waktuStr + "</strong>: " + itemJ.teks + "</div>";
+      var btnHapusJ = document.createElement("button");
+      btnHapusJ.type = "button";
+      btnHapusJ.textContent = "Batal";
+      btnHapusJ.style.cssText = "border:none;background:#e53935;color:#fff;border-radius:6px;padding:3px 8px;margin-left:8px;cursor:pointer;font-size:11px;";
+      (function(idJadwal) {
+        btnHapusJ.addEventListener("click", function() {
+          var list = bacaJsonStorage(KEY_JADWAL_PESAN, []).filter(function(x) { return x.id !== idJadwal; });
+          simpanJsonStorage(KEY_JADWAL_PESAN, list);
+          renderDaftarAntreanJadwal();
+          perbaruiBannerStatusTahap2(ambilIdRuangTahap2());
+        });
+      })(itemJ.id);
+      row.appendChild(btnHapusJ);
+      daftarAntreanJadwalEl.appendChild(row);
+    }
+  }
+
+  function perbaruiBannerStatusTahap2(idRuang) {
+    if (!bannerInfoTahap2 || !teksStatusTahap2) return;
+    var semuaJadwal = bacaJsonStorage(KEY_JADWAL_PESAN, []);
+    var jmlJadwalRuang = semuaJadwal.filter(function(j) { return j.idRuang === idRuang; }).length;
+    var bagian = [];
+    if (durasiSementaraRuangIni > 0) bagian.push("Pesan sementara: " + labelDurasiSementara(durasiSementaraRuangIni));
+    if (jmlJadwalRuang > 0) bagian.push(jmlJadwalRuang + " pesan terjadwal");
+
+    if (bagian.length > 0) {
+      teksStatusTahap2.textContent = bagian.join(" | ");
+      bannerInfoTahap2.style.display = "flex";
+    } else {
+      bannerInfoTahap2.style.display = "none";
+    }
+  }
+
+  if (btnMenuJadwal) {
+    btnMenuJadwal.addEventListener("click", function() {
+      if (dropdownMenuEl) dropdownMenuEl.style.display = "none";
+      if (!modalJadwal) return;
+      var inpUtama = document.querySelector("#input-pesan");
+      if (inputTeksJadwal && inpUtama && inpUtama.value.trim() !== "") {
+        inputTeksJadwal.value = inpUtama.value.trim();
+      }
+      if (inputWaktuJadwal && !inputWaktuJadwal.value) {
+        var limaMenitLagi = new Date(Date.now() + 5 * 60000);
+        var isoLokal = new Date(limaMenitLagi.getTime() - (limaMenitLagi.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+        inputWaktuJadwal.value = isoLokal;
+      }
+      renderDaftarAntreanJadwal();
+      modalJadwal.style.display = "flex";
+    });
+  }
+
+  if (btnSimpanJadwal) {
+    btnSimpanJadwal.addEventListener("click", function() {
+      var idR = ambilIdRuangTahap2();
+      if (!idR || !inputTeksJadwal || !inputWaktuJadwal) return;
+      var teksJ = inputTeksJadwal.value.trim();
+      var waktuMs = new Date(inputWaktuJadwal.value).getTime();
+      if (!teksJ) { alert("Isi pesan jadwal terlebih dahulu."); return; }
+      if (!waktuMs || isNaN(waktuMs) || waktuMs <= Date.now()) {
+        alert("Pilih waktu pengiriman di masa mendatang.");
+        return;
+      }
+      var semuaJadwal = bacaJsonStorage(KEY_JADWAL_PESAN, []);
+      semuaJadwal.push({
+        id: "jdw_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        idRuang: idR,
+        kontakTarget: kontakAktif,
+        tipeTarget: tipeObrolanAktif || "pribadi",
+        teks: teksJ,
+        waktuKirim: waktuMs
+      });
+      simpanJsonStorage(KEY_JADWAL_PESAN, semuaJadwal);
+      inputTeksJadwal.value = "";
+      renderDaftarAntreanJadwal();
+      perbaruiBannerStatusTahap2(idR);
+    });
+  }
+
+  if (btnTutupJadwal) {
+    btnTutupJadwal.addEventListener("click", function() { modalJadwal.style.display = "none"; });
+  }
+
+  if (btnKelolaTahap2) {
+    btnKelolaTahap2.addEventListener("click", function() {
+      var semuaJadwal = bacaJsonStorage(KEY_JADWAL_PESAN, []);
+      var idR = ambilIdRuangTahap2();
+      var adaJadwal = semuaJadwal.some(function(j) { return j.idRuang === idR; });
+      if (adaJadwal && btnMenuJadwal) btnMenuJadwal.click();
+      else if (btnMenuSementara) btnMenuSementara.click();
+    });
+  }
+
+  function prosesAntreanPesanTerjadwal() {
+    if (typeof nomorHpSaya === "undefined" || !nomorHpSaya || typeof database === "undefined") return;
+    var semuaJadwal = bacaJsonStorage(KEY_JADWAL_PESAN, []);
+    if (semuaJadwal.length === 0) return;
+
+    var sekarang = Date.now();
+    var sisaJadwal = [];
+    var adaTerkirim = false;
+
+    for (var i = 0; i < semuaJadwal.length; i++) {
+      var item = semuaJadwal[i];
+      if (item.waktuKirim <= sekarang) {
+        adaTerkirim = true;
+        var namaPengirim = (typeof inputNama !== "undefined" && inputNama && inputNama.value.trim()) ? inputNama.value.trim() : nomorHpSaya;
+        var waktuJam = (typeof ambilJamSekarang === "function") ? ambilJamSekarang() : new Date().toTimeString().slice(0, 5);
+        var payload = {
+          pengirimNomor: nomorHpSaya,
+          pengirimNama: namaPengirim,
+          teks: item.teks,
+          waktu: waktuJam,
+          timestamp: Date.now()
+        };
+        if (item.tipeTarget === "grup") {
+          database.ref("chat_grup/" + item.kontakTarget).push(payload);
+        } else if (typeof buatIdRuang === "function") {
+          var idRuangPribadi = buatIdRuang(nomorHpSaya, item.kontakTarget);
+          payload.dibaca = false;
+          database.ref("chat_pribadi/" + idRuangPribadi).push(payload);
+          if (typeof kirimAntreanNotifKePenerima === "function") {
+            kirimAntreanNotifKePenerima(item.kontakTarget, namaPengirim, item.teks, nomorHpSaya, "pribadi");
+          }
+        }
+      } else {
+        sisaJadwal.push(item);
+      }
+    }
+
+    if (adaTerkirim) {
+      simpanJsonStorage(KEY_JADWAL_PESAN, sisaJadwal);
+      perbaruiBannerStatusTahap2(ambilIdRuangTahap2());
+    }
+  }
+
+  // Pantau perubahan ruang aktif & jalankan pengecekan pesan terjadwal setiap 5 detik
+  setInterval(function() {
+    var idR = ambilIdRuangTahap2();
+    if (idR && idR !== ruangTerakhirTahap2) {
+      ruangTerakhirTahap2 = idR;
+      pasangListenerSementaraRuang(idR);
+      perbaruiBannerStatusTahap2(idR);
+    }
+    prosesAntreanPesanTerjadwal();
+  }, 5000);
+
+  setTimeout(terapkanPinDanMutePadaDaftarKontak, 1200);
+})();
