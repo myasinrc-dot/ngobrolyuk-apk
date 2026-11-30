@@ -207,7 +207,7 @@ var tombolDownloadFoto = document.querySelector("#tombol-download-foto");
 var tombolTutupPratinjauFoto = document.querySelector("#tombol-tutup-pratinjau-foto");
 var gambarPenuh = document.querySelector("#gambar-penuh");
 
-var inputCari = document.querySelector("#daftar-chat > input");
+var inputCari = document.querySelector(".wadah-cari-wa input");
 var inputNama = document.querySelector("#input-nama-profil");
 var inputDeskripsiProfil = document.querySelector("#input-deskripsi-profil");
 var tombolFilter = document.querySelectorAll("#baris-filter button");
@@ -3308,9 +3308,11 @@ tombolSimpanProfil.addEventListener("click", function() {
 });
 
 function muatProfilSaya() {
+  var avatarHeader = document.querySelector("#avatar-header-saya");
   infoNomorSaya.textContent = "Nomor: " + nomorHpSaya;
   fotoProfilSementara = "";
   fotoProfilSaya.src = avatarDefault;
+  if (avatarHeader) avatarHeader.src = avatarDefault;
   inputNama.value = "";
   if (inputDeskripsiProfil) inputDeskripsiProfil.value = "";
 
@@ -3322,6 +3324,7 @@ function muatProfilSaya() {
       if (dataProfil.foto) {
         fotoProfilSementara = dataProfil.foto;
         fotoProfilSaya.src = dataProfil.foto;
+        if (avatarHeader) avatarHeader.src = dataProfil.foto;
       }
     }
   });
@@ -4534,4 +4537,268 @@ auth.onAuthStateChanged(function(user) {
 
   if (btnAudioCall) btnAudioCall.addEventListener("click", function() { mulaiPanggilanKeluar(false); });
   if (btnVideoCall) btnVideoCall.addEventListener("click", function() { mulaiPanggilanKeluar(true); });
+})();
+
+// === KONTROL TAMPILAN AWAL WHATSAPP (MODAL PROFIL POJOK KANAN, MENU ⋮, & FAB +) ===
+(function() {
+  var btnBukaProfilSaya = document.querySelector("#tombol-buka-profil-saya");
+  var modalProfilSaya = document.querySelector("#modal-profil-saya");
+  var btnTutupProfilSaya = document.querySelector("#tombol-tutup-modal-profil-saya");
+  var avatarHeaderSaya = document.querySelector("#avatar-header-saya");
+  var fotoProfilInput = document.querySelector("#foto-profil-saya");
+
+  var btnMenuUtama = document.querySelector("#tombol-menu-utama-wa");
+  var dropdownMenuUtama = document.querySelector("#dropdown-menu-utama-wa");
+  var btnScanQrMenu = document.querySelector("#tombol-scan-qr-menu");
+  var btnScanQrAsli = document.querySelector("#tombol-scan-qr");
+
+  var btnFabTambah = document.querySelector("#tombol-fab-tambah-kontak");
+  var modalTambahKontak = document.querySelector("#modal-tambah-kontak");
+  var btnTutupTambahKontak = document.querySelector("#tombol-tutup-modal-tambah-kontak");
+  var btnTambahKontak = document.querySelector("#tombol-tambah");
+
+  if (btnBukaProfilSaya && modalProfilSaya) {
+    btnBukaProfilSaya.addEventListener("click", function() {
+      modalProfilSaya.style.display = "flex";
+    });
+  }
+  if (btnTutupProfilSaya && modalProfilSaya) {
+    btnTutupProfilSaya.addEventListener("click", function() {
+      modalProfilSaya.style.display = "none";
+      if (avatarHeaderSaya && fotoProfilInput && fotoProfilInput.src) {
+        avatarHeaderSaya.src = fotoProfilInput.src;
+      }
+    });
+  }
+
+  if (btnMenuUtama && dropdownMenuUtama) {
+    btnMenuUtama.addEventListener("click", function(e) {
+      e.stopPropagation();
+      dropdownMenuUtama.style.display = (dropdownMenuUtama.style.display === "flex") ? "none" : "flex";
+    });
+    document.addEventListener("click", function() {
+      dropdownMenuUtama.style.display = "none";
+    });
+  }
+
+  if (btnScanQrMenu && btnScanQrAsli) {
+    btnScanQrMenu.addEventListener("click", function() {
+      if (modalProfilSaya) modalProfilSaya.style.display = "none";
+      btnScanQrAsli.click();
+    });
+  }
+
+  if (btnFabTambah && modalTambahKontak) {
+    btnFabTambah.addEventListener("click", function() {
+      modalTambahKontak.style.display = "flex";
+    });
+  }
+  if (btnTutupTambahKontak && modalTambahKontak) {
+    btnTutupTambahKontak.addEventListener("click", function() {
+      modalTambahKontak.style.display = "none";
+    });
+  }
+  if (btnTambahKontak && modalTambahKontak) {
+    btnTambahKontak.addEventListener("click", function() {
+      setTimeout(function() {
+        modalTambahKontak.style.display = "none";
+      }, 150);
+    });
+  }
+})();
+
+// === MODUL ENKRIPSI END-TO-END (E2EE ECDH P-256 + AES-GCM) ===
+(function() {
+  if (!window.crypto || !window.crypto.subtle || typeof database === "undefined") return;
+
+  var kunciPrivatE2EE = null;
+  var kunciPublikJwkSaya = null;
+  var cacheSharedKey = {};
+  var cacheTeksTerdekripsi = JSON.parse(localStorage.getItem("ngobrolyuk_e2ee_cache") || "{}");
+
+  function simpanCacheLokal(cipher, plain) {
+    cacheTeksTerdekripsi[cipher] = plain;
+    try {
+      var keys = Object.keys(cacheTeksTerdekripsi);
+      if (keys.length > 300) delete cacheTeksTerdekripsi[keys[0]];
+      localStorage.setItem("ngobrolyuk_e2ee_cache", JSON.stringify(cacheTeksTerdekripsi));
+    } catch (e) {}
+  }
+
+  function bufKeBase64(buf) {
+    var bin = "";
+    var bytes = new Uint8Array(buf);
+    for (var i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64KeBuf(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  async function siapkanKunciPerangkatE2EE(nomor) {
+    if (!nomor) return;
+    var keyStorage = "ngobrolyuk_e2ee_jwk_" + nomor;
+    var tersimpan = localStorage.getItem(keyStorage);
+    try {
+      if (tersimpan) {
+        var parsed = JSON.parse(tersimpan);
+        kunciPrivatE2EE = await crypto.subtle.importKey(
+          "jwk", parsed.priv, { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]
+        );
+        kunciPublikJwkSaya = parsed.pub;
+      } else {
+        var pair = await crypto.subtle.generateKey(
+          { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]
+        );
+        var privJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+        var pubJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+        localStorage.setItem(keyStorage, JSON.stringify({ priv: privJwk, pub: pubJwk }));
+        kunciPrivatE2EE = pair.privateKey;
+        kunciPublikJwkSaya = pubJwk;
+      }
+      database.ref("profil/" + nomor + "/kunciPublikE2EE").set(JSON.stringify(kunciPublikJwkSaya));
+    } catch (e) {}
+  }
+
+  async function ambilSharedKeyLawan(nomorLawan) {
+    if (!kunciPrivatE2EE || !nomorLawan) return null;
+    var snap = await database.ref("profil/" + nomorLawan + "/kunciPublikE2EE").once("value");
+    var pubStr = snap.val();
+    if (!pubStr) return null;
+    var cacheId = nomorLawan + "_" + pubStr.slice(-16);
+    if (cacheSharedKey[cacheId]) return cacheSharedKey[cacheId];
+    var pubKey = await crypto.subtle.importKey(
+      "jwk", JSON.parse(pubStr), { name: "ECDH", namedCurve: "P-256" }, false, []
+    );
+    var aesKey = await crypto.subtle.deriveKey(
+      { name: "ECDH", public: pubKey },
+      kunciPrivatE2EE,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+    cacheSharedKey[cacheId] = aesKey;
+    return aesKey;
+  }
+
+  async function enkripsiTeksE2EE(nomorLawan, teksAsli) {
+    if (!teksAsli || teksAsli.indexOf("E2EEv1:") === 0) return teksAsli;
+    try {
+      var aesKey = await ambilSharedKeyLawan(nomorLawan);
+      if (!aesKey) return teksAsli;
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      var enc = new TextEncoder().encode(teksAsli);
+      var cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, enc);
+      var hasilCipher = "E2EEv1:" + bufKeBase64(iv) + ":" + bufKeBase64(cipher);
+      simpanCacheLokal(hasilCipher, teksAsli);
+      return hasilCipher;
+    } catch (e) {
+      return teksAsli;
+    }
+  }
+
+  async function dekripsiTeksE2EE(nomorLawan, teksCipher) {
+    if (!teksCipher || typeof teksCipher !== "string" || teksCipher.indexOf("E2EEv1:") !== 0) {
+      return teksCipher;
+    }
+    if (cacheTeksTerdekripsi[teksCipher]) return cacheTeksTerdekripsi[teksCipher];
+    try {
+      var bagian = teksCipher.split(":");
+      if (bagian.length !== 3) return "🔒 Pesan terenkripsi";
+      var aesKey = await ambilSharedKeyLawan(nomorLawan);
+      if (!aesKey) return "🔒 Pesan terenkripsi";
+      var plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: new Uint8Array(base64KeBuf(bagian[1])) },
+        aesKey,
+        base64KeBuf(bagian[2])
+      );
+      var hasil = new TextDecoder().decode(plainBuf);
+      simpanCacheLokal(teksCipher, hasil);
+      return hasil;
+    } catch (e) {
+      return "🔒 Pesan terenkripsi";
+    }
+  }
+
+  var cekNomorInterval = setInterval(function() {
+    if (typeof nomorHpSaya !== "undefined" && nomorHpSaya) {
+      clearInterval(cekNomorInterval);
+      siapkanKunciPerangkatE2EE(nomorHpSaya);
+    }
+  }, 500);
+
+  // 1. Enkripsi saat kirim (push) & Dekripsi seketika saat membaca (.on) dari chat_pribadi/
+  var asliRef = database.ref.bind(database);
+  database.ref = function(path) {
+    var refObj = asliRef(path);
+    if (typeof path === "string" && path.indexOf("chat_pribadi/") === 0) {
+      var segmen = path.split("/");
+      var idRuang = segmen[1] || "";
+      var peserta = idRuang.split("_");
+
+      var asliPush = refObj.push.bind(refObj);
+      refObj.push = function(val, onComplete) {
+        if (val && typeof val.teks === "string" && !val.riwayatCall && typeof nomorHpSaya !== "undefined") {
+          var lawan = (peserta[0] === nomorHpSaya) ? peserta[1] : peserta[0];
+          if (lawan) {
+            var salinanPayload = Object.assign({}, val);
+            enkripsiTeksE2EE(lawan, salinanPayload.teks).then(function(teksTerenkripsi) {
+              salinanPayload.teks = teksTerenkripsi;
+              asliPush(salinanPayload, onComplete);
+            });
+            return;
+          }
+        }
+        return asliPush(val, onComplete);
+      };
+
+      var asliOn = refObj.on.bind(refObj);
+      refObj.on = function(eventType, callback, cancelCallback, context) {
+        if (eventType === "value" && typeof callback === "function") {
+          var bungkusCallback = function(snapshot) {
+            var dataVal = snapshot.val();
+            if (!dataVal || typeof dataVal !== "object" || typeof nomorHpSaya === "undefined") {
+              callback.call(context, snapshot);
+              return;
+            }
+            var lawan = (peserta[0] === nomorHpSaya) ? peserta[1] : peserta[0];
+            var janjiDekripsi = [];
+            Object.keys(dataVal).forEach(function(k) {
+              var msg = dataVal[k];
+              if (msg && typeof msg.teks === "string" && msg.teks.indexOf("E2EEv1:") === 0) {
+                if (cacheTeksTerdekripsi[msg.teks]) {
+                  msg.teks = cacheTeksTerdekripsi[msg.teks];
+                } else {
+                  janjiDekripsi.push(
+                    dekripsiTeksE2EE(lawan, msg.teks).then(function(teksAsli) {
+                      msg.teks = teksAsli;
+                    })
+                  );
+                }
+              }
+            });
+            var snapshotTerdekripsi = {
+              val: function() { return dataVal; },
+              key: snapshot.key,
+              exists: function() { return snapshot.exists(); }
+            };
+            if (janjiDekripsi.length === 0) {
+              callback.call(context, snapshotTerdekripsi);
+            } else {
+              Promise.all(janjiDekripsi).then(function() {
+                callback.call(context, snapshotTerdekripsi);
+              });
+            }
+          };
+          return asliOn(eventType, bungkusCallback, cancelCallback, context);
+        }
+        return asliOn(eventType, callback, cancelCallback, context);
+      };
+    }
+    return refObj;
+  };
 })();

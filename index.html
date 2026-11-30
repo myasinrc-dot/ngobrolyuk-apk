@@ -7,14 +7,10 @@
   <title>NgobrolYuk</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=25">
-  <!-- Konfigurasi PWA & Notifikasi iOS/Android -->
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#008069">
+  <link rel="stylesheet" href="style.css?v=26">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Ngobrolyuk">
-  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="NgobrolYukk">
 </head>
 <body>
 
@@ -87,48 +83,41 @@
 
   <!-- BAGIAN 1: DAFTAR CHAT & PROFIL -->
   <div id="daftar-chat" style="display: none;">
-    <h2>NgobrolYukk</h2>
-
-    <div id="baris-aksi-akun">
-      <button type="button" id="tombol-keluar">Keluar Akun</button>
-      <button type="button" id="tombol-buka-pengaturan-notif">🔔 Notif & Nada</button>
-      <button type="button" id="tombol-buka-blokir">🚫 Diblokir (0)</button>
-      <button type="button" id="tombol-cek-update">🔄 Update</button>
+    <!-- HEADER UTAMA ALA WHATSAPP -->
+    <div id="header-utama-wa">
+      <h2>NgobrolYukk</h2>
+      <div class="aksi-header-utama-wa">
+        <button type="button" id="tombol-cek-update">🔄 Update</button>
+        <button type="button" id="tombol-buka-profil-saya" title="Profil Saya">
+          <img id="avatar-header-saya" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Profil">
+        </button>
+        <div style="position: relative;">
+          <button type="button" id="tombol-menu-utama-wa" title="Menu Lainnya">⋮</button>
+          <div id="dropdown-menu-utama-wa" style="display: none;">
+            <button type="button" id="tombol-buka-pengaturan-notif">🔔 Notif & Nada</button>
+            <button type="button" id="tombol-buka-blokir">🚫 Diblokir (0)</button>
+            <button type="button" id="tombol-keluar">🚪 Keluar Akun</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- BANNER NOTIFIKASI UPDATE APLIKASI -->
-    <div id="banner-update-aplikasi" style="display: none; background: #e7f8f0; border: 1px solid #008069; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; align-items: center; justify-content: space-between; gap: 10px;">
+    <div id="banner-update-aplikasi" style="display: none; background: #e7f8f0; border: 1px solid #008069; border-radius: 10px; padding: 10px 12px; margin: 0 12px 10px 12px; align-items: center; justify-content: space-between; gap: 10px;">
       <div style="flex: 1;">
         <strong id="judul-banner-update" style="color: #008069; font-size: 13px; display: block;">🚀 Update Tersedia!</strong>
         <small id="ket-banner-update" style="color: #3b4a54; font-size: 12px;">Versi baru NgobrolYukk sudah siap.</small>
       </div>
-      <button type="button" id="tombol-jalankan-update" style="background: #008069; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; font-weight: bold; cursor: pointer;">Update Sekarang</button>
+      <button type="button" id="tombol-jalankan-update" style="background: #008069; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: bold; cursor: pointer;">Update Sekarang</button>
     </div>
 
-    <input type="text" placeholder="Cari chat atau kontak...">
-
-    <div id="kartu-profil">
-      <img id="foto-profil-saya" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Foto Profil" title="Ketuk untuk memperbesar foto profil">
-      <small id="info-nomor-saya"></small>
-      <input type="text" id="input-nama-profil" placeholder="Nama tampilanmu...">
-      <input type="text" id="input-deskripsi-profil" placeholder="Deskripsi / info suasana hati...">
-      <input type="file" id="input-foto-profil" accept="image/*">
-      <button id="tombol-simpan-profil">Simpan Profil</button>
-      <div class="baris-tombol-qr-saya">
-        <button type="button" id="tombol-qr-saya" class="tombol-sekunder">🪪 Kode QR Saya</button>
-        <button type="button" id="tombol-scan-qr" class="tombol-sekunder">📷 Scan QR Teman</button>
-      </div>
-      <small id="status-profil"></small>
+    <!-- KOLOM CARI KAPSUL WHATSAPP -->
+    <div class="wadah-cari-wa">
+      <span class="ikon-cari-wa">🔍</span>
+      <input type="text" placeholder="Cari chat atau kontak...">
     </div>
 
-    <div id="box-tambah-kontak">
-      <input type="text" id="kontak-baru" placeholder="Nomor HP (+628... / 08...) atau Link Kontak">
-      <input type="text" id="nama-kontak-baru" placeholder="Nama kontak (opsional)">
-      <button id="tombol-tambah">Simpan & Tambah Kontak</button>
-        <div class="pemisah-auth"><span>atau pindai barcode</span></div>
-        <button type="button" id="tombol-scan-qr-menu" class="tombol-sekunder" style="width: 100%;">📷 Scan QR Teman</button>
-    </div>
-
+    <!-- FILTER CHIP WHATSAPP -->
     <div id="baris-filter">
       <button>Semua</button>
       <button>Belum dibaca</button>
@@ -150,6 +139,49 @@
     </div>
 
     <ul></ul>
+
+    <!-- TOMBOL MELAYANG TAMBAH KONTAK BARU (FAB WHATSAPP) -->
+    <button type="button" id="tombol-fab-tambah-kontak" title="Chat Baru / Tambah Kontak">+</button>
+  </div>
+
+  <!-- MODAL PROFIL SAYA (MUNCUL SAAT TOMBOL AVATAR POJOK KANAN ATAS DIKLIK) -->
+  <div id="modal-profil-saya" class="lapisan-modal" style="display: none;">
+    <div class="kotak-modal">
+      <div class="header-modal">
+        <h3>👤 Profil Saya</h3>
+        <button type="button" id="tombol-tutup-modal-profil-saya" class="tombol-tutup-modal">×</button>
+      </div>
+      <div id="kartu-profil">
+        <img id="foto-profil-saya" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Foto Profil" title="Ketuk untuk memperbesar foto profil">
+        <small id="info-nomor-saya"></small>
+        <input type="text" id="input-nama-profil" placeholder="Nama tampilanmu...">
+        <input type="text" id="input-deskripsi-profil" placeholder="Deskripsi / info suasana hati...">
+        <input type="file" id="input-foto-profil" accept="image/*">
+        <button id="tombol-simpan-profil">Simpan Profil</button>
+        <div class="baris-tombol-qr-saya">
+          <button type="button" id="tombol-qr-saya" class="tombol-sekunder">🪪 Kode QR Saya</button>
+          <button type="button" id="tombol-scan-qr" class="tombol-sekunder">📷 Scan QR Teman</button>
+        </div>
+        <small id="status-profil"></small>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH KONTAK BARU (MUNCUL SAAT TOMBOL + HIJAU DIKLIK) -->
+  <div id="modal-tambah-kontak" class="lapisan-modal" style="display: none;">
+    <div class="kotak-modal">
+      <div class="header-modal">
+        <h3>💬 Chat Baru / Tambah Kontak</h3>
+        <button type="button" id="tombol-tutup-modal-tambah-kontak" class="tombol-tutup-modal">×</button>
+      </div>
+      <div id="box-tambah-kontak">
+        <input type="text" id="kontak-baru" placeholder="Nomor HP (+628... / 08...) atau Link Kontak">
+        <input type="text" id="nama-kontak-baru" placeholder="Nama kontak (opsional)">
+        <button id="tombol-tambah">Simpan & Tambah Kontak</button>
+        <div class="pemisah-auth"><span>atau pindai barcode</span></div>
+        <button type="button" id="tombol-scan-qr-menu" class="tombol-sekunder" style="width: 100%;">📷 Scan QR Teman</button>
+      </div>
+    </div>
   </div>
 
   <hr>
@@ -571,11 +603,62 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=39"></script>
+  <script src="script.js?v=40"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js");
-    }
+    (function() {
+      var sedangReload = false;
+
+      function paksaHapusCacheDanReload(versiBaru) {
+        if (sedangReload) return;
+        sedangReload = true;
+        var selesaiBersih = Promise.resolve();
+        if ("caches" in window) {
+          selesaiBersih = caches.keys().then(function(keys) {
+            return Promise.all(keys.map(function(k) { return caches.delete(k); }));
+          });
+        }
+        selesaiBersih.finally(function() {
+          var urlBaru = window.location.origin + window.location.pathname + "?v=" + versiBaru + "&t=" + Date.now();
+          window.location.replace(urlBaru);
+        });
+      }
+
+      function cekPembaruanOtomatis() {
+        if (sedangReload || !navigator.onLine) return;
+        fetch("/index.html?nocache=" + Date.now(), {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache"
+          }
+        })
+          .then(function(res) { return res.text(); })
+          .then(function(htmlBaru) {
+            var cocok = htmlBaru.match(/script\.js\?v=([0-9]+)/);
+            var skripSekarang = document.querySelector('script[src*="script.js?v="]');
+            var cocokLama = skripSekarang ? skripSekarang.src.match(/script\.js\?v=([0-9]+)/) : null;
+            if (cocok && cocokLama && cocok[1] !== cocokLama[1]) {
+              paksaHapusCacheDanReload(cocok[1]);
+            }
+          })
+          .catch(function() {});
+      }
+
+      document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "visible") cekPembaruanOtomatis();
+      });
+      window.addEventListener("focus", cekPembaruanOtomatis);
+      setTimeout(cekPembaruanOtomatis, 1000);
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.addEventListener("controllerchange", function() {
+          paksaHapusCacheDanReload("sw" + Date.now());
+        });
+        navigator.serviceWorker.register("sw.js?v=40", { updateViaCache: "none" }).then(function(reg) {
+          reg.update();
+        });
+      }
+    })();
   </script>
 </body>
 </html>
