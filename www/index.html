@@ -269,7 +269,7 @@
 
     <!-- BARIS KETIK KAPSUL WHATSAPP + TOMBOL BULAT HIJAU -->
     <div id="baris-kirim">
-      <input type="file" id="input-foto-chat" accept="image/*,video/*" style="display: none;">
+      <input type="file" id="input-foto-chat" accept="image/*" style="display: none;">
       <div class="kapsul-input-wa">
         <div id="indikator-rekam-vn" style="display: none;">
           <span style="color: #d32f2f; font-weight: bold;">🔴 <span id="timer-rekam-vn">00:00</span></span>
@@ -524,41 +524,35 @@
     </div>
   </div>
 
-  <!-- MODAL KAMERA FULLSCREEN ALA WHATSAPP (FOTO & VIDEO) -->
+  <!-- MODAL KAMERA FULLSCREEN ALA WHATSAPP (KHUSUS FOTO) -->
   <div id="modal-kamera-chat" class="lapisan-modal" style="display: none; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 9999 !important; background: #000 !important; padding: 0 !important; margin: 0 !important;">
     <div style="position: relative; width: 100%; height: 100%; background: #000; overflow: hidden;">
       <video id="video-kamera-chat" autoplay playsinline muted style="position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: cover !important;"></video>
       <canvas id="kanvas-kamera-chat" style="display: none;"></canvas>
 
-      <!-- BAR ATAS MELAYANG (TUTUP, TIMER VIDEO, FLASH) -->
+      <!-- BAR ATAS MELAYANG (TUTUP & FLASH) -->
       <div style="position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 16px; background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);">
         <button type="button" id="tombol-tutup-kamera-chat" title="Tutup" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(0,0,0,0.5); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-        <div id="badge-timer-video-kamera" style="display: none; background: #e53935; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; letter-spacing: 0.5px;">00:00</div>
+        <span style="color: #fff; font-weight: 600; font-size: 14px; text-shadow: 0 1px 3px rgba(0,0,0,0.7);">Foto Sekali Lihat</span>
         <button type="button" id="tombol-flash-kamera-chat" title="Flash / Senter" style="width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(0,0,0,0.5); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         </button>
       </div>
 
       <!-- KONTROL BAWAH MELAYANG ALA WHATSAPP -->
-      <div style="position: absolute; bottom: 0; left: 0; right: 0; z-index: 4; padding: 18px 20px 26px; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); display: flex; flex-direction: column; align-items: center; gap: 16px;">
+      <div style="position: absolute; bottom: 0; left: 0; right: 0; z-index: 4; padding: 20px 20px 30px; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); display: flex; flex-direction: column; align-items: center;">
         <div style="width: 100%; max-width: 360px; display: flex; justify-content: space-between; align-items: center;">
-          <button type="button" id="tombol-galeri-dalam-kamera" title="Galeri Foto/Video" style="width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(30,30,30,0.75); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+          <button type="button" id="tombol-galeri-dalam-kamera" title="Pilih Foto dari Galeri" style="width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(30,30,30,0.75); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           </button>
-          <button type="button" id="tombol-jepret-kamera-chat" title="Ambil Foto / Rekam Video" style="width: 74px; height: 74px; border-radius: 50%; border: 4px solid #fff; background: rgba(255,255,255,0.25); padding: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+          <button type="button" id="tombol-jepret-kamera-chat" title="Ambil Foto" style="width: 74px; height: 74px; border-radius: 50%; border: 4px solid #fff; background: rgba(255,255,255,0.25); padding: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
             <span id="inti-tombol-rana-wa" style="width: 100%; height: 100%; border-radius: 50%; background: #fff; display: block; transition: all 0.2s;"></span>
           </button>
           <button type="button" id="tombol-balik-kamera-chat" title="Putar Kamera" style="width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(30,30,30,0.75); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
           </button>
-        </div>
-
-        <!-- TAB PILIHAN MODE VIDEO / FOTO ALA WHATSAPP -->
-        <div style="display: flex; gap: 10px; align-items: center; background: rgba(0,0,0,0.55); padding: 4px 8px; border-radius: 20px;">
-          <button type="button" id="tab-mode-video-kamera" style="border: none; background: transparent; color: rgba(255,255,255,0.75); font-size: 13px; font-weight: 600; padding: 5px 14px; border-radius: 16px; cursor: pointer;">Video</button>
-          <button type="button" id="tab-mode-foto-kamera" style="border: none; background: rgba(255,255,255,0.22); color: #fff; font-size: 13px; font-weight: 700; padding: 5px 14px; border-radius: 16px; cursor: pointer;">Foto</button>
         </div>
       </div>
     </div>
@@ -634,7 +628,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=50"></script>
+  <script src="script.js?v=51"></script>
   <script>
     (function() {
       var sedangReload = false;
@@ -685,7 +679,7 @@
         navigator.serviceWorker.addEventListener("controllerchange", function() {
           paksaHapusCacheDanReload("sw" + Date.now());
         });
-        navigator.serviceWorker.register("sw.js?v=50", { updateViaCache: "none" }).then(function(reg) {
+        navigator.serviceWorker.register("sw.js?v=51", { updateViaCache: "none" }).then(function(reg) {
           reg.update();
         });
       }
