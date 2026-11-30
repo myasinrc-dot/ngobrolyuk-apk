@@ -125,6 +125,8 @@
       <input type="text" id="kontak-baru" placeholder="Nomor HP (+628... / 08...) atau Link Kontak">
       <input type="text" id="nama-kontak-baru" placeholder="Nama kontak (opsional)">
       <button id="tombol-tambah">Simpan & Tambah Kontak</button>
+        <div class="pemisah-auth"><span>atau pindai barcode</span></div>
+        <button type="button" id="tombol-scan-qr-menu" class="tombol-sekunder" style="width: 100%;">📷 Scan QR Teman</button>
     </div>
 
     <div id="baris-filter">
@@ -569,7 +571,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=29"></script>
+  <script src="script.js?v=39"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
