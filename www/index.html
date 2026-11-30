@@ -308,7 +308,7 @@
           <span style="color: #d32f2f; font-weight: bold;">🔴 <span id="timer-rekam-vn">00:00</span></span>
           <span id="teks-geser-batal-vn" style="color: #667781;">◀ Geser kiri untuk batal</span>
         </div>
-        <input type="text" id="input-pesan" placeholder="Ketik pesan">
+        <textarea id="input-pesan" rows="1" placeholder="Ketik pesan" style="flex: 1; border: none; outline: none; background: transparent; font-family: inherit; font-size: 15px; resize: none; max-height: 96px; overflow-y: auto; line-height: 1.35; padding: 6px 0;"></textarea>
         <button type="button" id="tombol-pilih-foto" class="ikon-dalam-kapsul" title="Lampirkan Foto Galeri (1x Lihat)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
         </button>
@@ -661,7 +661,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=53"></script>
+  <script src="script.js?v=54"></script>
   <script>
     (function() {
       var sedangReload = false;
@@ -712,14 +712,14 @@
         navigator.serviceWorker.addEventListener("controllerchange", function() {
           paksaHapusCacheDanReload("sw" + Date.now());
         });
-        navigator.serviceWorker.register("sw.js?v=53", { updateViaCache: "none" }).then(function(reg) {
+        navigator.serviceWorker.register("sw.js?v=54", { updateViaCache: "none" }).then(function(reg) {
           reg.update();
         });
       }
     })();
   </script>
   <!-- MODAL TAHAP 2: PESAN SEMENTARA (DISAPPEARING MESSAGES) -->
-  <div id="modal-pesan-sementara" class="lapisan-modal" style="display: none;">
+  <div id="modal-pesan-sementara" class="lapisan-modal" style="display: none; position: fixed !important; inset: 0 !important; z-index: 99999 !important; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;">
     <div class="kotak-modal">
       <div class="header-modal">
         <h3>Pesan Sementara</h3>
@@ -737,7 +737,7 @@
   </div>
 
   <!-- MODAL TAHAP 2: PESAN TERJADWAL (SCHEDULED MESSAGES) -->
-  <div id="modal-pesan-terjadwal" class="lapisan-modal" style="display: none;">
+  <div id="modal-pesan-terjadwal" class="lapisan-modal" style="display: none; position: fixed !important; inset: 0 !important; z-index: 99999 !important; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;">
     <div class="kotak-modal">
       <div class="header-modal">
         <h3>Jadwalkan Pesan</h3>
@@ -752,7 +752,7 @@
   </div>
 
   <!-- MODAL TAHAP 2: MANAJEMEN OBROLAN (PIN CHAT & MUTE NOTIFIKASI) -->
-  <div id="modal-manajemen-obrolan" class="lapisan-modal" style="display: none;">
+  <div id="modal-manajemen-obrolan" class="lapisan-modal" style="display: none; position: fixed !important; inset: 0 !important; z-index: 99999 !important; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;">
     <div class="kotak-modal" style="max-width: 320px;">
       <div class="header-modal">
         <h3 id="judul-manajemen-obrolan">Opsi Obrolan</h3>
