@@ -23,13 +23,38 @@ self.addEventListener("install", function(event) {
 });
 
 self.addEventListener("activate", function(event) {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then(function(namaCacheList) {
+      return Promise.all(
+        namaCacheList.map(function(namaCache) {
+          return caches.delete(namaCache);
+        })
+      );
+    }).then(function() {
+      return self.clients.claim();
+    })
+  );
 });
 
 self.addEventListener("fetch", function(event) {
+  var req = event.request;
+  if (req.method !== "GET" || req.url.indexOf("firebasedatabase.app") !== -1) {
+    return;
+  }
+  if (req.mode === "navigate" || req.url.indexOf("index.html") !== -1) {
+    event.respondWith(
+      fetch(new Request(req.url, { cache: "reload" })).catch(function() {
+        return caches.match(req);
+      })
+    );
+    return;
+  }
+  var opsiFetch = (req.url.indexOf(".js") !== -1 || req.url.indexOf(".css") !== -1)
+    ? { cache: "no-store" }
+    : {};
   event.respondWith(
-    fetch(event.request).catch(function() {
-      return caches.match(event.request);
+    fetch(req, opsiFetch).catch(function() {
+      return caches.match(req);
     })
   );
 });

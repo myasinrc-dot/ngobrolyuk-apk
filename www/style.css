@@ -1692,3 +1692,165 @@ hr {
   background-color: #ef4444 !important;
   color: #ffffff !important;
 }
+
+/* === TAMPILAN AWAL PERSIS WHATSAPP & TOMBOL PROFIL POJOK KANAN ATAS === */
+#header-utama-wa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 8px 16px;
+  background: #ffffff;
+}
+#header-utama-wa h2 {
+  margin: 0;
+  color: #1daa61;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.aksi-header-utama-wa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#header-utama-wa #tombol-cek-update {
+  background: #f0f2f5;
+  color: #111b21;
+  border: 1px solid #d9dee3;
+  border-radius: 18px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#tombol-buka-profil-saya {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #1daa61;
+  background: #f0f2f5;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#tombol-buka-profil-saya img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#tombol-menu-utama-wa {
+  background: transparent;
+  border: none;
+  font-size: 22px;
+  font-weight: bold;
+  color: #111b21;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+#dropdown-menu-utama-wa {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+  min-width: 185px;
+  z-index: 1200;
+  flex-direction: column;
+  padding: 6px 0;
+}
+#dropdown-menu-utama-wa button {
+  background: transparent;
+  border: none;
+  text-align: left;
+  padding: 11px 16px;
+  font-size: 14px;
+  color: #111b21;
+  cursor: pointer;
+  width: 100%;
+}
+#dropdown-menu-utama-wa button:hover {
+  background: #f5f6f6;
+}
+.wadah-cari-wa {
+  display: flex;
+  align-items: center;
+  background: #f0f2f5;
+  border-radius: 24px;
+  margin: 4px 12px 10px 12px;
+  padding: 0 14px;
+  height: 42px;
+}
+.ikon-cari-wa {
+  font-size: 15px;
+  color: #54656f;
+  margin-right: 8px;
+}
+.wadah-cari-wa input {
+  flex: 1;
+  border: none !important;
+  background: transparent !important;
+  outline: none !important;
+  font-size: 15px;
+  color: #111b21;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+#daftar-chat #baris-filter {
+  padding: 0 12px 8px 12px;
+  gap: 6px;
+}
+#daftar-chat #baris-filter button {
+  border-radius: 18px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  background: #f0f2f5;
+  color: #54656f;
+  border: none;
+}
+#daftar-chat #baris-filter button.aktif {
+  background: #d8fdd2;
+  color: #0a5c2b;
+  font-weight: 600;
+}
+#daftar-chat ul .item-kontak {
+  border-bottom: none !important;
+  padding: 10px 14px;
+}
+#daftar-chat ul .lencana-belum-dibaca {
+  background: #25d366 !important;
+  color: #ffffff !important;
+}
+#tombol-fab-tambah-kontak {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #1daa61;
+  color: #ffffff;
+  border: none;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  box-shadow: 0 4px 14px rgba(29, 170, 97, 0.4);
+  cursor: pointer;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (min-width: 769px) {
+  #tombol-fab-tambah-kontak {
+    position: sticky;
+    float: right;
+    margin-right: 16px;
+    bottom: 16px;
+  }
+}
+
