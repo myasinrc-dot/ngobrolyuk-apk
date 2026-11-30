@@ -2407,7 +2407,7 @@ function renderDaftarKontak() {
 
     var btnPinMuteOpsi = document.createElement("button");
     btnPinMuteOpsi.type = "button";
-    btnPinMuteOpsi.textContent = "â‹®";
+    btnPinMuteOpsi.innerHTML = "&#8942;";
     btnPinMuteOpsi.title = "Sematkan / Bisukan Chat";
     btnPinMuteOpsi.style.cssText = "border:none;background:transparent;color:#54656f;font-size:18px;font-weight:700;padding:4px 8px;cursor:pointer;border-radius:50%;";
     (function(idRuangTarget, namaTarget) {
@@ -5013,8 +5013,9 @@ auth.onAuthStateChanged(function(user) {
 
 
 
+
 // ============================================================================
-// MODUL TERPADU TAHAP 1 & TAHAP 2 (v=56) - DIRECT BINDING & MUTE NOTIFIKASI
+// MODUL TERPADU TAHAP 1 & TAHAP 2 (v=57) - ANTI ANOMALI, TOMBOL X & BACK HP
 // ============================================================================
 (function() {
   var KEY_DRAFT = "ngobrolyuk_draft_chat_v1";
@@ -5032,6 +5033,7 @@ auth.onAuthStateChanged(function(user) {
   var targetManajemenId = "";
   var refAturanSementara = null;
   var durasiSementaraRuangIni = 0;
+  var modalTerbukaId = "";
 
   function bacaJson(kunci, defVal) {
     try {
@@ -5046,13 +5048,40 @@ auth.onAuthStateChanged(function(user) {
   function bukaModalPaksa(idModal) {
     var el = document.getElementById(idModal);
     if (!el) return;
+    modalTerbukaId = idModal;
     el.style.cssText = "display: flex !important; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 999999 !important; background: rgba(0,0,0,0.58) !important; align-items: center !important; justify-content: center !important; padding: 16px !important;";
+    if (window.history && window.history.pushState) {
+      if (!window.history.state || window.history.state.modalTahap2 !== idModal) {
+        window.history.pushState({ modalTahap2: idModal }, "");
+      }
+    }
   }
-  function tutupModalPaksa(idModal) {
-    var el = document.getElementById(idModal);
-    if (!el) return;
-    el.style.cssText = "display: none !important;";
+
+  function tutupModalPaksa(idModal, dariTombolBack) {
+    var targetId = idModal || modalTerbukaId;
+    if (!targetId) return;
+    var el = document.getElementById(targetId);
+    if (el) {
+      el.style.cssText = "display: none !important;";
+    }
+    if (modalTerbukaId === targetId) modalTerbukaId = "";
+    if (!dariTombolBack && window.history && window.history.state && window.history.state.modalTahap2 === targetId) {
+      window.history.back();
+    }
   }
+
+  // Tutup modal saat tombol Back HP ditekan
+  window.addEventListener("popstate", function() {
+    if (modalTerbukaId) {
+      tutupModalPaksa(modalTerbukaId, true);
+    }
+  });
+  document.addEventListener("backbutton", function(ev) {
+    if (modalTerbukaId) {
+      ev.preventDefault();
+      tutupModalPaksa(modalTerbukaId, true);
+    }
+  }, false);
 
   function ambilIdRuangSekarang() {
     if (typeof kontakAktif === "undefined" || !kontakAktif || typeof nomorHpSaya === "undefined" || !nomorHpSaya) return "";
@@ -5373,134 +5402,138 @@ auth.onAuthStateChanged(function(user) {
     bukaModalPaksa("modal-pesan-terjadwal");
   }
 
-  // Ikat langsung ke elemen tombol menu & tombol modal (pointerdown + click)
-  function ikatTombolLangsung(idBtn, fn) {
-    var el = document.getElementById(idBtn);
-    if (!el) return;
-    el.addEventListener("click", function(ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      fn(ev);
-    }, true);
-  }
+  // Delegasi klik bubble standar (tanpa memblokir tombol di dalam modal)
+  document.addEventListener("click", function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
 
-  ikatTombolLangsung("tombol-menu-pesan-sementara", bukaDialogSementaraLangsung);
-  ikatTombolLangsung("tombol-menu-pesan-terjadwal", bukaDialogJadwalLangsung);
-  ikatTombolLangsung("tombol-tutup-modal-sementara", function() { tutupModalPaksa("modal-pesan-sementara"); });
-  ikatTombolLangsung("tombol-tutup-modal-jadwal", function() { tutupModalPaksa("modal-pesan-terjadwal"); });
-  ikatTombolLangsung("tombol-tutup-manajemen-obrolan", function() { tutupModalPaksa("modal-manajemen-obrolan"); });
+    // Tutup modal jika area gelap di luar kotak-modal diketuk
+    if (t.id === "modal-manajemen-obrolan" || t.id === "modal-pesan-sementara" || t.id === "modal-pesan-terjadwal") {
+      tutupModalPaksa(t.id, false);
+      return;
+    }
 
-  ikatTombolLangsung("tombol-buka-cari-chat", function() {
-    if (dropdownMenu) dropdownMenu.style.display = "none";
-    if (barCari) { barCari.style.display = "flex"; if (inpCari) { inpCari.value = ""; inpCari.focus(); } if (infoCari) infoCari.textContent = "0/0"; }
+    if (t.closest("#tombol-tutup-modal-sementara")) { tutupModalPaksa("modal-pesan-sementara", false); return; }
+    if (t.closest("#tombol-tutup-modal-jadwal")) { tutupModalPaksa("modal-pesan-terjadwal", false); return; }
+    if (t.closest("#tombol-tutup-manajemen-obrolan")) { tutupModalPaksa("modal-manajemen-obrolan", false); return; }
+
+    if (t.closest("#tombol-menu-pesan-sementara")) { bukaDialogSementaraLangsung(); return; }
+    if (t.closest("#tombol-menu-pesan-terjadwal")) { bukaDialogJadwalLangsung(); return; }
+
+    if (t.closest("#tombol-buka-cari-chat")) {
+      if (dropdownMenu) dropdownMenu.style.display = "none";
+      if (barCari) { barCari.style.display = "flex"; if (inpCari) { inpCari.value = ""; inpCari.focus(); } if (infoCari) infoCari.textContent = "0/0"; }
+      return;
+    }
+    if (t.closest("#tombol-cari-sebelumnya")) { lompatHasilCari(indeksCariAktif - 1); return; }
+    if (t.closest("#tombol-cari-berikutnya")) { lompatHasilCari(indeksCariAktif + 1); return; }
+    if (t.closest("#tombol-tutup-cari-chat")) { if (barCari) barCari.style.display = "none"; if (inpCari) inpCari.value = ""; return; }
+
+    if (t.closest("#aksi-pin-pesan")) {
+      var idR = ambilIdRuangSekarang();
+      var terpilih = (typeof pesanDipilihAksi !== "undefined") ? pesanDipilihAksi : null;
+      if (!idR || !terpilih) return;
+      var namaPengirimPin = (terpilih.pengirimNomor === nomorHpSaya)
+        ? "Anda"
+        : (typeof ambilNamaTampil === "function" ? ambilNamaTampil(terpilih.pengirimNomor) : (terpilih.pengirimNama || "Anggota"));
+      var cuplikan = terpilih.teks || (terpilih.sekaliLihat ? "[Foto 1x Lihat]" : (terpilih.voiceNote ? "[Voice Note]" : "[Pesan]"));
+      var dataSimpan = {
+        idPesan: terpilih.idPesan || terpilih.id || "",
+        pengirimNama: namaPengirimPin,
+        teks: String(cuplikan).slice(0, 140),
+        timestamp: Date.now()
+      };
+      if (typeof tutupModePilihPesan === "function") tutupModePilihPesan();
+      var m = bacaJson(KEY_PIN_MSG_LOKAL, {});
+      m[idR] = dataSimpan;
+      simpanJson(KEY_PIN_MSG_LOKAL, m);
+      renderBannerPin(dataSimpan);
+      if (typeof database !== "undefined") database.ref("pin_pesan/" + idR).set(dataSimpan).catch(function() {});
+      return;
+    }
+
+    if (t.closest("#tombol-lepas-pin-pesan")) {
+      var idR2 = ambilIdRuangSekarang();
+      if (!idR2) return;
+      var m2 = bacaJson(KEY_PIN_MSG_LOKAL, {});
+      delete m2[idR2];
+      simpanJson(KEY_PIN_MSG_LOKAL, m2);
+      renderBannerPin(null);
+      if (typeof database !== "undefined") database.ref("pin_pesan/" + idR2).remove().catch(function() {});
+      return;
+    }
+
+    if (t.closest("#tombol-toggle-pin-chat")) {
+      if (!targetManajemenId) return;
+      var pMap = bacaJson(KEY_PIN_CHAT, {});
+      if (pMap[targetManajemenId]) delete pMap[targetManajemenId];
+      else pMap[targetManajemenId] = Date.now();
+      simpanJson(KEY_PIN_CHAT, pMap);
+      tutupModalPaksa("modal-manajemen-obrolan", false);
+      if (typeof renderDaftarKontak === "function") renderDaftarKontak();
+      return;
+    }
+
+    if (t.closest("#tombol-toggle-mute-chat")) {
+      if (!targetManajemenId) return;
+      var mMap = bacaJson(KEY_MUTE_CHAT, {});
+      if (mMap[targetManajemenId]) delete mMap[targetManajemenId];
+      else mMap[targetManajemenId] = true;
+      simpanJson(KEY_MUTE_CHAT, mMap);
+      tutupModalPaksa("modal-manajemen-obrolan", false);
+      if (typeof renderDaftarKontak === "function") renderDaftarKontak();
+      return;
+    }
+
+    var opsiSemBtn = t.closest(".tombol-opsi-sementara");
+    if (opsiSemBtn) {
+      var idRs = ambilIdRuangSekarang();
+      var dur = Number(opsiSemBtn.getAttribute("data-durasi") || "0");
+      durasiSementaraRuangIni = dur;
+      var mSem = bacaJson(KEY_SEMENTARA_LOKAL, {});
+      if (dur <= 0) delete mSem[idRs]; else mSem[idRs] = dur;
+      simpanJson(KEY_SEMENTARA_LOKAL, mSem);
+      perbaruiBannerTahap2(idRs);
+      if (dur > 0) hapusPesanExpired(idRs, dur);
+      if (idRs && typeof database !== "undefined") {
+        if (dur <= 0) database.ref("aturan_sementara/" + idRs).remove().catch(function() {});
+        else database.ref("aturan_sementara/" + idRs).set({ durasiMs: dur, updatedAt: Date.now() }).catch(function() {});
+      }
+      tutupModalPaksa("modal-pesan-sementara", false);
+      return;
+    }
+
+    if (t.closest("#tombol-simpan-pesan-jadwal")) {
+      var idRj = ambilIdRuangSekarang();
+      if (!idRj || !inpTeksJadwal || !inpWaktuJadwal) return;
+      var teksJ = inpTeksJadwal.value.trim();
+      var msKirim = new Date(inpWaktuJadwal.value).getTime();
+      if (!teksJ) { alert("Isi pesan yang ingin dijadwalkan."); return; }
+      if (!msKirim || isNaN(msKirim) || msKirim <= Date.now()) { alert("Pilih waktu pengiriman di masa mendatang."); return; }
+      var list = bacaJson(KEY_JADWAL, []);
+      list.push({
+        id: "jdw_" + Date.now(),
+        idRuang: idRj,
+        kontakTarget: kontakAktif,
+        tipeTarget: tipeObrolanAktif || "pribadi",
+        teks: teksJ,
+        waktuKirim: msKirim
+      });
+      simpanJson(KEY_JADWAL, list);
+      inpTeksJadwal.value = "";
+      renderAntreanJadwal();
+      perbaruiBannerTahap2(idRj);
+      return;
+    }
+
+    if (t.closest("#tombol-kelola-tahap2-chat")) {
+      var idRk = ambilIdRuangSekarang();
+      var adaJ = bacaJson(KEY_JADWAL, []).some(function(x) { return x.idRuang === idRk; });
+      if (adaJ) bukaDialogJadwalLangsung();
+      else bukaDialogSementaraLangsung();
+      return;
+    }
   });
-  ikatTombolLangsung("tombol-cari-sebelumnya", function() { lompatHasilCari(indeksCariAktif - 1); });
-  ikatTombolLangsung("tombol-cari-berikutnya", function() { lompatHasilCari(indeksCariAktif + 1); });
-  ikatTombolLangsung("tombol-tutup-cari-chat", function() { if (barCari) barCari.style.display = "none"; if (inpCari) inpCari.value = ""; });
-
-  ikatTombolLangsung("aksi-pin-pesan", function() {
-    var idR = ambilIdRuangSekarang();
-    var terpilih = (typeof pesanDipilihAksi !== "undefined") ? pesanDipilihAksi : null;
-    if (!idR || !terpilih) return;
-    var namaPengirimPin = (terpilih.pengirimNomor === nomorHpSaya)
-      ? "Anda"
-      : (typeof ambilNamaTampil === "function" ? ambilNamaTampil(terpilih.pengirimNomor) : (terpilih.pengirimNama || "Anggota"));
-    var cuplikan = terpilih.teks || (terpilih.sekaliLihat ? "[Foto 1x Lihat]" : (terpilih.voiceNote ? "[Voice Note]" : "[Pesan]"));
-    var dataSimpan = {
-      idPesan: terpilih.idPesan || terpilih.id || "",
-      pengirimNama: namaPengirimPin,
-      teks: String(cuplikan).slice(0, 140),
-      timestamp: Date.now()
-    };
-    if (typeof tutupModePilihPesan === "function") tutupModePilihPesan();
-    var m = bacaJson(KEY_PIN_MSG_LOKAL, {});
-    m[idR] = dataSimpan;
-    simpanJson(KEY_PIN_MSG_LOKAL, m);
-    renderBannerPin(dataSimpan);
-    if (typeof database !== "undefined") database.ref("pin_pesan/" + idR).set(dataSimpan).catch(function() {});
-  });
-
-  ikatTombolLangsung("tombol-lepas-pin-pesan", function() {
-    var idR2 = ambilIdRuangSekarang();
-    if (!idR2) return;
-    var m2 = bacaJson(KEY_PIN_MSG_LOKAL, {});
-    delete m2[idR2];
-    simpanJson(KEY_PIN_MSG_LOKAL, m2);
-    renderBannerPin(null);
-    if (typeof database !== "undefined") database.ref("pin_pesan/" + idR2).remove().catch(function() {});
-  });
-
-  ikatTombolLangsung("tombol-toggle-pin-chat", function() {
-    if (!targetManajemenId) return;
-    var pMap = bacaJson(KEY_PIN_CHAT, {});
-    if (pMap[targetManajemenId]) delete pMap[targetManajemenId];
-    else pMap[targetManajemenId] = Date.now();
-    simpanJson(KEY_PIN_CHAT, pMap);
-    tutupModalPaksa("modal-manajemen-obrolan");
-    if (typeof renderDaftarKontak === "function") renderDaftarKontak();
-  });
-
-  ikatTombolLangsung("tombol-toggle-mute-chat", function() {
-    if (!targetManajemenId) return;
-    var mMap = bacaJson(KEY_MUTE_CHAT, {});
-    if (mMap[targetManajemenId]) delete mMap[targetManajemenId];
-    else mMap[targetManajemenId] = true;
-    simpanJson(KEY_MUTE_CHAT, mMap);
-    tutupModalPaksa("modal-manajemen-obrolan");
-    if (typeof renderDaftarKontak === "function") renderDaftarKontak();
-  });
-
-  ikatTombolLangsung("tombol-simpan-pesan-jadwal", function() {
-    var idRj = ambilIdRuangSekarang();
-    if (!idRj || !inpTeksJadwal || !inpWaktuJadwal) return;
-    var teksJ = inpTeksJadwal.value.trim();
-    var msKirim = new Date(inpWaktuJadwal.value).getTime();
-    if (!teksJ) { alert("Isi pesan yang ingin dijadwalkan."); return; }
-    if (!msKirim || isNaN(msKirim) || msKirim <= Date.now()) { alert("Pilih waktu pengiriman di masa mendatang."); return; }
-    var list = bacaJson(KEY_JADWAL, []);
-    list.push({
-      id: "jdw_" + Date.now(),
-      idRuang: idRj,
-      kontakTarget: kontakAktif,
-      tipeTarget: tipeObrolanAktif || "pribadi",
-      teks: teksJ,
-      waktuKirim: msKirim
-    });
-    simpanJson(KEY_JADWAL, list);
-    inpTeksJadwal.value = "";
-    renderAntreanJadwal();
-    perbaruiBannerTahap2(idRj);
-  });
-
-  ikatTombolLangsung("tombol-kelola-tahap2-chat", function() {
-    var idRk = ambilIdRuangSekarang();
-    var adaJ = bacaJson(KEY_JADWAL, []).some(function(x) { return x.idRuang === idRk; });
-    if (adaJ) bukaDialogJadwalLangsung();
-    else bukaDialogSementaraLangsung();
-  });
-
-  var opsiSemList = document.querySelectorAll(".tombol-opsi-sementara");
-  for (var o = 0; o < opsiSemList.length; o++) {
-    (function(btn) {
-      btn.addEventListener("click", function(ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        var idR = ambilIdRuangSekarang();
-        var dur = Number(btn.getAttribute("data-durasi") || "0");
-        durasiSementaraRuangIni = dur;
-        var mSem = bacaJson(KEY_SEMENTARA_LOKAL, {});
-        if (dur <= 0) delete mSem[idR]; else mSem[idR] = dur;
-        simpanJson(KEY_SEMENTARA_LOKAL, mSem);
-        perbaruiBannerTahap2(idR);
-        if (dur > 0) hapusPesanExpired(idR, dur);
-        if (idR && typeof database !== "undefined") {
-          if (dur <= 0) database.ref("aturan_sementara/" + idR).remove().catch(function() {});
-          else database.ref("aturan_sementara/" + idR).set({ durasiMs: dur, updatedAt: Date.now() }).catch(function() {});
-        }
-        tutupModalPaksa("modal-pesan-sementara");
-      }, true);
-    })(opsiSemList[o]);
-  }
 
   function cekDanKirimJadwalJatuhTempo() {
     if (typeof nomorHpSaya === "undefined" || !nomorHpSaya || typeof database === "undefined") return;

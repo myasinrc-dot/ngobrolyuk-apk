@@ -661,7 +661,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=56"></script>
+  <script src="script.js?v=57"></script>
   <script>
     (function() {
       var sedangReload = false;
@@ -712,7 +712,7 @@
         navigator.serviceWorker.addEventListener("controllerchange", function() {
           paksaHapusCacheDanReload("sw" + Date.now());
         });
-        navigator.serviceWorker.register("sw.js?v=56", { updateViaCache: "none" }).then(function(reg) {
+        navigator.serviceWorker.register("sw.js?v=57", { updateViaCache: "none" }).then(function(reg) {
           reg.update();
         });
       }
