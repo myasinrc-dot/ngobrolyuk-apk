@@ -1,5 +1,5 @@
 var DB_URL = "https://ngobrolyuk-82385-default-rtdb.asia-southeast1.firebasedatabase.app";
-var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push.myasinrc.workers.dev";
+var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push-vercel.vercel.app/api/send";
 
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
@@ -80,15 +80,125 @@ function hentikanLoopDeringSw() {
 }
 
 // Menangani sinyal FCM data-only saat aplikasi ditutup total atau HP terkunci
+function prosesJadwalLatarBelakangSw() {
+  if (!nomorAktifSw) return Promise.resolve();
+  var urlJadwal = DB_URL + "/jadwal_pesan/" + encodeURIComponent(nomorAktifSw) + ".json";
+  return fetch(urlJadwal).then(function(r) { return r.json(); }).then(function(dataJ) {
+    if (!dataJ) return;
+    var now = Date.now();
+    var keys = Object.keys(dataJ);
+    var tugas = [];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var it = dataJ[k];
+      if (it && it.waktuKirim && it.waktuKirim <= now) {
+        var d = new Date();
+        var jam = (d.getHours() < 10 ? "0" : "") + d.getHours() + "." + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+        var payload = {
+          pengirimNomor: nomorAktifSw,
+          pengirimNama: it.pengirimNama || nomorAktifSw,
+          teks: it.teks,
+          waktu: jam,
+          timestamp: now
+        };
+        var pathKirim = "";
+        if (it.tipeTarget === "grup") {
+          pathKirim = "/chat_grup/" + encodeURIComponent(it.kontakTarget) + ".json";
+        } else {
+          payload.dibaca = false;
+          var urut = [nomorAktifSw, it.kontakTarget].sort();
+          pathKirim = "/chat_pribadi/" + encodeURIComponent(urut[0] + "_" + urut[1]) + ".json";
+        }
+        tugas.push(
+          fetch(DB_URL + pathKirim, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).then(function() {
+            return fetch(DB_URL + "/jadwal_pesan/" + encodeURIComponent(nomorAktifSw) + "/" + encodeURIComponent(k) + ".json", { method: "DELETE" });
+          })
+        );
+        if (it.tipeTarget !== "grup" && CLOUDFLARE_WORKER_URL) {
+          tugas.push(
+            fetch(CLOUDFLARE_WORKER_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                nomorTujuan: it.kontakTarget,
+                judul: it.pengirimNama || nomorAktifSw,
+                isi: it.teks,
+                targetId: nomorAktifSw,
+                targetTipe: "pribadi",
+                namaPenerima: it.kontakTarget
+              })
+            }).catch(function() {})
+          );
+        }
+      }
+    }
+    return Promise.all(tugas);
+  }).catch(function() {});
+}
+
+self.addEventListener("sync", function(event) {
+  if (event.tag === "ngobrolyuk-jadwal-sync") {
+    event.waitUntil(prosesJadwalLatarBelakangSw());
+  }
+});
+
+self.addEventListener("periodicsync", function(event) {
+  if (event.tag === "ngobrolyuk-jadwal-periodic") {
+    event.waitUntil(prosesJadwalLatarBelakangSw());
+  }
+});
+
 messaging.onBackgroundMessage(function(payload) {
   var data = (payload && payload.data) ? payload.data : {};
+  var penerima = data.nomorPenerima || nomorAktifSw;
+  var targetId = data.targetId || "";
+  var isiPesan = data.isi || "Pesan baru masuk";
+  var adalahPanggilan = isiPesan.indexOf("Panggilan Suara Masuk") !== -1 || isiPesan.indexOf("Panggilan Video Masuk") !== -1;
+
+  prosesJadwalLatarBelakangSw();
+
+  if (!adalahPanggilan && penerima && targetId) {
+    var urutMute = [penerima, targetId].sort();
+    var idRuangPribadi = urutMute[0] + "_" + urutMute[1];
+    return fetch(DB_URL + "/mute_user/" + encodeURIComponent(penerima) + ".json")
+      .then(function(r) { return r.json(); })
+      .then(function(muteData) {
+        var diMute = muteData && (muteData[targetId] || muteData[idRuangPribadi]);
+        if (diMute) {
+          return Promise.resolve();
+        }
+        return tampilkanPopUpHeadsUp({
+          judul: data.judul || "NgobrolYuk",
+          isi: isiPesan,
+          targetId: targetId,
+          targetTipe: data.targetTipe || "pribadi",
+          nomorPenerima: penerima,
+          namaPenerima: data.namaPenerima || penerima
+        });
+      })
+      .catch(function() {
+        return tampilkanPopUpHeadsUp({
+          judul: data.judul || "NgobrolYuk",
+          isi: isiPesan,
+          targetId: targetId,
+          targetTipe: data.targetTipe || "pribadi",
+          nomorPenerima: penerima,
+          namaPenerima: penerima
+        });
+      });
+  }
+
   return tampilkanPopUpHeadsUp({
     judul: data.judul || "NgobrolYuk",
-    isi: data.isi || "Pesan baru masuk",
-    targetId: data.targetId || "",
+    isi: isiPesan,
+    targetId: targetId,
     targetTipe: data.targetTipe || "pribadi",
-    nomorPenerima: data.nomorPenerima || nomorAktifSw,
-    namaPenerima: data.namaPenerima || data.nomorPenerima || nomorAktifSw
+    nomorPenerima: penerima,
+    namaPenerima: data.namaPenerima || penerima
   });
 });
 
