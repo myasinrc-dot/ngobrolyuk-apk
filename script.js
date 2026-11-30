@@ -2412,7 +2412,7 @@ function dengarkanRuangChat(nomorLawan) {
   }
   listenerRuangAktif[idRuang] = true;
 
-  database.ref("chat_pribadi/" + idRuang).limitToLast(80).on("value", function(snapshot) {
+  database.ref("chat_pribadi/" + idRuang).on("value", function(snapshot) {
     var dataPesan = snapshot.val();
     var daftarBaru = [];
     if (dataPesan) {
@@ -2422,7 +2422,7 @@ function dengarkanRuangChat(nomorLawan) {
         daftarBaru.push(itemPesan);
       }
     }
-    pesanPerRuang[idRuang] = daftarBaru;
+    if (daftarBaru.length > 80) { daftarBaru = daftarBaru.slice(daftarBaru.length - 80); } pesanPerRuang[idRuang] = daftarBaru;
     bersihkanFotoKadaluarsa("chat_pribadi/" + idRuang, daftarBaru);
 
     if (daftarBaru.length > 0) {
