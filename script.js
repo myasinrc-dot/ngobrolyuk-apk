@@ -1,4 +1,4 @@
-﻿var FCM_VAPID_KEY = "BPS9ssXZdfxnbm2iO461Cf_EiNuxlFF368zcsoUuu5RoSegu7GPHHQW-oPQmR2qG_bFWBzQsTfPlNuPdpRPdniI";
+var FCM_VAPID_KEY = "BPS9ssXZdfxnbm2iO461Cf_EiNuxlFF368zcsoUuu5RoSegu7GPHHQW-oPQmR2qG_bFWBzQsTfPlNuPdpRPdniI";
 var CLOUDFLARE_WORKER_URL = "https://ngobrolyuk-push-vercel.vercel.app/api/send";
 
 // 0. Menghubungkan aplikasi ke Firebase
@@ -207,7 +207,7 @@ var tombolDownloadFoto = document.querySelector("#tombol-download-foto");
 var tombolTutupPratinjauFoto = document.querySelector("#tombol-tutup-pratinjau-foto");
 var gambarPenuh = document.querySelector("#gambar-penuh");
 
-var inputCari = document.querySelector(".wadah-cari-wa input");
+var inputCari = document.querySelector("#daftar-chat > input");
 var inputNama = document.querySelector("#input-nama-profil");
 var inputDeskripsiProfil = document.querySelector("#input-deskripsi-profil");
 var tombolFilter = document.querySelectorAll("#baris-filter button");
@@ -441,16 +441,16 @@ function perbaruiStatusIzinNotif() {
   }
   if (Notification.permission === "granted") {
     statusIzinNotifTeks.style.color = "#008069";
-    statusIzinNotifTeks.textContent = "âœ… Aktif! Jalur FCM siap mengirim pop-up ke layar atas & layar kunci.";
+    statusIzinNotifTeks.textContent = "✅ Aktif! Jalur FCM siap mengirim pop-up ke layar atas & layar kunci.";
     if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "none";
     if (popupIzinLangsung) popupIzinLangsung.style.display = "none";
   } else if (Notification.permission === "denied") {
     statusIzinNotifTeks.style.color = "#c62828";
-    statusIzinNotifTeks.textContent = "âš ï¸ Diblokir browser. Buka Pengaturan Situs di browser lalu izinkan Notifikasi.";
+    statusIzinNotifTeks.textContent = "⚠️ Diblokir browser. Buka Pengaturan Situs di browser lalu izinkan Notifikasi.";
     if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "flex";
   } else {
     statusIzinNotifTeks.style.color = "#d97706";
-    statusIzinNotifTeks.textContent = "â³ Belum diizinkan. Klik tombol 'Izinkan Notif Pop-up' di bawah.";
+    statusIzinNotifTeks.textContent = "⏳ Belum diizinkan. Klik tombol 'Izinkan Notif Pop-up' di bawah.";
     if (bannerIzinNotifAwal) bannerIzinNotifAwal.style.display = "flex";
   }
 }
@@ -1000,7 +1000,7 @@ function bukaModalProfilTeman(nomorTarget) {
 
 if (profilTemanFoto) {
   profilTemanFoto.addEventListener("click", function() {
-    bukaPratinjauFoto(this.src, "Foto Profil â€¢ " + profilTemanNama.textContent, false, "");
+    bukaPratinjauFoto(this.src, "Foto Profil • " + profilTemanNama.textContent, false, "");
   });
 }
 
@@ -1027,7 +1027,7 @@ if (infoHeaderKlik) {
 if (fotoLawan) {
   fotoLawan.addEventListener("click", function() {
     if (!kontakAktif) return;
-    bukaPratinjauFoto(this.src, "Foto Profil â€¢ " + judulKontak.textContent, false, "");
+    bukaPratinjauFoto(this.src, "Foto Profil • " + judulKontak.textContent, false, "");
   });
 }
 
@@ -1106,7 +1106,7 @@ function kirimKartuKontakKeObrolan(targetId, targetTipe, nomorKontak, namaKontak
   if (!nomorHpSaya || !targetId || !nomorKontak) return;
   var namaSaya = inputNama.value.trim() || nomorHpSaya;
   var waktuSekarang = ambilJamSekarang();
-  var teksKartu = "ðŸ“‡ Kontak: " + namaKontak + " (" + nomorKontak + ")";
+  var teksKartu = "📇 Kontak: " + namaKontak + " (" + nomorKontak + ")";
   var payload = {
     pengirimNomor: nomorHpSaya,
     pengirimNama: namaSaya,
@@ -1178,7 +1178,7 @@ function perbaruiHeaderObrolan() {
     var daftarAnggota = infoGrup.anggota ? Object.keys(infoGrup.anggota) : [];
     var teksSubGrup = daftarAnggota.length + " anggota";
     if (infoGrup.deskripsi) {
-      teksSubGrup += " â€¢ " + infoGrup.deskripsi;
+      teksSubGrup += " • " + infoGrup.deskripsi;
     }
     subjudulNomor.textContent = teksSubGrup;
     subjudulNomor.className = "";
@@ -1195,7 +1195,7 @@ function perbaruiHeaderObrolan() {
   fotoLawan.src = ambilFotoTampil(kontakAktif);
 
   if (daftarBlokirSaya[kontakAktif]) {
-    subjudulNomor.textContent = kontakAktif + " â€¢ Diblokir";
+    subjudulNomor.textContent = kontakAktif + " • Diblokir";
     subjudulNomor.className = "";
     return;
   }
@@ -1215,7 +1215,7 @@ function perbaruiHeaderObrolan() {
     subjudulNomor.className = "";
   } else {
     var bioLawan = (semuaProfil[kontakAktif] && semuaProfil[kontakAktif].deskripsi) ? semuaProfil[kontakAktif].deskripsi : (apakahSalingSimpan(kontakAktif) ? "Saling simpan kontak" : "Ketuk untuk lihat profil");
-    subjudulNomor.textContent = (namaLawan !== kontakAktif) ? (kontakAktif + " â€¢ " + bioLawan) : bioLawan;
+    subjudulNomor.textContent = (namaLawan !== kontakAktif) ? (kontakAktif + " • " + bioLawan) : bioLawan;
     subjudulNomor.className = "";
   }
 }
@@ -1344,7 +1344,7 @@ if (tombolBlokirKontak) {
 function renderDaftarBlokir() {
   var daftarNomorBlokir = Object.keys(daftarBlokirSaya);
   if (tombolBukaBlokir) {
-    tombolBukaBlokir.textContent = "ðŸš« Diblokir (" + daftarNomorBlokir.length + ")";
+    tombolBukaBlokir.textContent = "🚫 Diblokir (" + daftarNomorBlokir.length + ")";
   }
   if (!wadahDaftarBlokir) return;
   wadahDaftarBlokir.innerHTML = "";
@@ -1517,7 +1517,7 @@ function aturKutipanBalasan(itemPesan) {
     idPesan: itemPesan.idPesan || "",
     pengirimNomor: itemPesan.pengirimNomor || "",
     namaPengirim: (itemPesan.pengirimNomor === nomorHpSaya) ? "Anda" : ambilNamaTampil(itemPesan.pengirimNomor),
-    teks: itemPesan.teks || (itemPesan.voiceNote ? "ðŸŽ¤ Pesan Suara" : (itemPesan.sekaliLihat ? "ðŸ”’ Foto 1x Lihat" : "Pesan"))
+    teks: itemPesan.teks || (itemPesan.voiceNote ? "🎤 Pesan Suara" : (itemPesan.sekaliLihat ? "🔒 Foto 1x Lihat" : "Pesan"))
   };
   if (balasNamaPengirim) balasNamaPengirim.textContent = pesanSedangDibalas.namaPengirim;
   if (balasCuplikanTeks) balasCuplikanTeks.textContent = pesanSedangDibalas.teks;
@@ -1554,7 +1554,7 @@ if (aksiBintangPesan) {
         ruangId: kontakAktif,
         ruangTipe: tipeObrolanAktif,
         namaPengirim: (pesanDipilihAksi.pengirimNomor === nomorHpSaya) ? "Anda" : ambilNamaTampil(pesanDipilihAksi.pengirimNomor),
-        teks: pesanDipilihAksi.teks || (pesanDipilihAksi.voiceNote ? "ðŸŽ¤ Pesan Suara" : "ðŸ“· Media"),
+        teks: pesanDipilihAksi.teks || (pesanDipilihAksi.voiceNote ? "🎤 Pesan Suara" : "📷 Media"),
         waktu: pesanDipilihAksi.waktu || ""
       };
     }
@@ -1598,7 +1598,7 @@ if (aksiTeruskanPesan) {
     var pesanUntukDiteruskan = pesanDipilihAksi;
     tutupModePilihPesan();
 
-    var teksForward = pesanUntukDiteruskan.teks || (pesanUntukDiteruskan.voiceNote ? "ðŸŽ¤ Pesan Suara" : "");
+    var teksForward = pesanUntukDiteruskan.teks || (pesanUntukDiteruskan.voiceNote ? "🎤 Pesan Suara" : "");
     if (!teksForward && !pesanUntukDiteruskan.voiceNote) {
       alert("Foto 1x lihat tidak dapat diteruskan demi privasi.");
       return;
@@ -1674,13 +1674,13 @@ if (tombolLihatPesanBintang) {
     daftarPesanBintangEl.innerHTML = "";
     var semuaIdBintang = Object.keys(pesanBerbintangLokal);
     if (semuaIdBintang.length === 0) {
-      daftarPesanBintangEl.innerHTML = "<li class='item-modal-list'><small>Belum ada pesan berbintang. Tekan lama pesan di chat lalu ketuk ikon â­.</small></li>";
+      daftarPesanBintangEl.innerHTML = "<li class='item-modal-list'><small>Belum ada pesan berbintang. Tekan lama pesan di chat lalu ketuk ikon ⭐.</small></li>";
     } else {
       for (var i = 0; i < semuaIdBintang.length; i++) {
         var b = pesanBerbintangLokal[semuaIdBintang[i]];
         var li = document.createElement("li");
         li.className = "item-modal-list";
-        li.innerHTML = "<div><strong>â­ " + b.namaPengirim + " (" + b.waktu + ")</strong><small>" + b.teks + "</small></div>";
+        li.innerHTML = "<div><strong>⭐ " + b.namaPengirim + " (" + b.waktu + ")</strong><small>" + b.teks + "</small></div>";
         daftarPesanBintangEl.appendChild(li);
       }
     }
@@ -1737,7 +1737,7 @@ function bukaDanHapusFotoSekaliLihat(pathPesan, dataGambarAsli, namaFileAsli) {
     return;
   }
 
-  bukaPratinjauFoto(dataGambarAsli, "ðŸ”’ Foto 1x Lihat â€¢ Kualitas Asli", true, namaFileAsli || ("NgobrolYuk-Asli-" + Date.now() + ".jpg"));
+  bukaPratinjauFoto(dataGambarAsli, "🔒 Foto 1x Lihat • Kualitas Asli", true, namaFileAsli || ("NgobrolYuk-Asli-" + Date.now() + ".jpg"));
 
   database.ref(pathPesan).update({
     gambar: null,
@@ -1819,7 +1819,7 @@ function tampilkanPesan() {
     if (item.diteruskan) {
       var lblFwd = document.createElement("small");
       lblFwd.style.cssText = "display:block; color:#667781; font-style:italic; font-size:11px; margin-bottom:2px;";
-      lblFwd.textContent = "â†ª Diteruskan";
+      lblFwd.textContent = "↪ Diteruskan";
       bubble.appendChild(lblFwd);
     }
 
@@ -1845,7 +1845,7 @@ function tampilkanPesan() {
       var judulCall = item.riwayatCall.jenis === "video" ? "Panggilan video" : "Telepon suara";
       var subCall = item.riwayatCall.keterangan || "Panggilan selesai";
       callCard.innerHTML =
-        "<div class='ikon-call-bubble'>ðŸ“ž</div>" +
+        "<div class='ikon-call-bubble'>📞</div>" +
         "<div class='info-call-bubble'><strong>" + judulCall + "</strong><small>" + subCall + "</small></div>";
       bubble.appendChild(callCard);
     } else if (item.voiceNote) {
@@ -1855,7 +1855,7 @@ function tampilkanPesan() {
       var btnPlay = document.createElement("button");
       btnPlay.type = "button";
       btnPlay.className = "vn-btn-play";
-      btnPlay.textContent = "â–¶";
+      btnPlay.textContent = "▶";
 
       var progWrap = document.createElement("div");
       progWrap.className = "vn-progress-wrap";
@@ -1891,10 +1891,10 @@ function tampilkanPesan() {
       btnPlay.addEventListener("click", function() {
         if (audioEl.paused) {
           audioEl.play();
-          btnPlay.textContent = "â¸";
+          btnPlay.textContent = "⏸";
         } else {
           audioEl.pause();
-          btnPlay.textContent = "â–¶";
+          btnPlay.textContent = "▶";
         }
       });
 
@@ -1920,7 +1920,7 @@ function tampilkanPesan() {
       });
 
       audioEl.addEventListener("ended", function() {
-        btnPlay.textContent = "â–¶";
+        btnPlay.textContent = "▶";
         slider.value = 0;
         durSpan.textContent = item.durasiVn || "00:00";
       });
@@ -1931,8 +1931,8 @@ function tampilkanPesan() {
       var kartuDiv = document.createElement("div");
       kartuDiv.className = "kartu-kontak-chat";
       kartuDiv.innerHTML =
-        "<strong>ðŸ“‡ " + (kData.nama || kData.nomor) + "</strong>" +
-        "<small>" + kData.nomor + " â€¢ Ketuk untuk lihat profil / chat</small>";
+        "<strong>📇 " + (kData.nama || kData.nomor) + "</strong>" +
+        "<small>" + kData.nomor + " • Ketuk untuk lihat profil / chat</small>";
       (function(noKartu) {
         kartuDiv.addEventListener("click", function() {
           if (noKartu === nomorHpSaya) {
@@ -1956,24 +1956,24 @@ function tampilkanPesan() {
       if (sudahTerhapus) {
         kotakFoto.className = "kartu-foto-sekali-lihat sudah-hilang";
         var statusHapus = item.kadaluarsa
-          ? "âŒ› Foto tidak dibuka 1x24 jam & telah terhapus otomatis di sistem"
-          : "ðŸš« Foto 1x lihat sudah dibuka & terhapus otomatis dari sistem";
+          ? "⌛ Foto tidak dibuka 1x24 jam & telah terhapus otomatis di sistem"
+          : "🚫 Foto 1x lihat sudah dibuka & terhapus otomatis dari sistem";
         kotakFoto.innerHTML = "<strong>" + statusHapus + "</strong>";
       } else if (isSaya) {
         kotakFoto.className = "kartu-foto-sekali-lihat";
         kotakFoto.innerHTML =
-          "<strong>ðŸ”’ Foto Kualitas Asli Terkirim (1x Lihat)</strong>" +
-          "<small>" + (item.infoUkuranAsli || "Kualitas Asli") + " â€¢ Otomatis terhapus setelah dibuka atau 1x24 jam</small>";
+          "<strong>🔒 Foto Kualitas Asli Terkirim (1x Lihat)</strong>" +
+          "<small>" + (item.infoUkuranAsli || "Kualitas Asli") + " • Otomatis terhapus setelah dibuka atau 1x24 jam</small>";
       } else {
         kotakFoto.className = "kartu-foto-sekali-lihat";
         kotakFoto.innerHTML =
-          "<strong>ðŸ”’ Foto Sekali Lihat (Kualitas Asli)</strong>" +
-          "<small>" + (item.infoUkuranAsli || "Kualitas Asli") + " â€¢ Hanya bisa dibuka 1 kali & langsung terhapus di sistem</small>";
+          "<strong>🔒 Foto Sekali Lihat (Kualitas Asli)</strong>" +
+          "<small>" + (item.infoUkuranAsli || "Kualitas Asli") + " • Hanya bisa dibuka 1 kali & langsung terhapus di sistem</small>";
 
         var btnBukaFoto = document.createElement("button");
         btnBukaFoto.type = "button";
         btnBukaFoto.className = "tombol-buka-sekali-lihat";
-        btnBukaFoto.textContent = "ðŸ‘ï¸ Buka Foto & Download";
+        btnBukaFoto.textContent = "👁️ Buka Foto & Download";
         (function(pathTarget, sumberAsli, namaAsli) {
           btnBukaFoto.addEventListener("click", function() {
             bukaDanHapusFotoSekaliLihat(pathTarget, sumberAsli, namaAsli);
@@ -1987,11 +1987,11 @@ function tampilkanPesan() {
 
     var metaBawah = document.createElement("span");
     metaBawah.className = "meta-waktu-wa";
-    var ikonBintang = (item.idPesan && pesanBerbintangLokal[item.idPesan]) ? "â˜… " : "";
+    var ikonBintang = (item.idPesan && pesanBerbintangLokal[item.idPesan]) ? "★ " : "";
     var tandaCentang = "";
     if (isSaya && tipeObrolanAktif === "pribadi") {
       var kelasCentang = item.dibaca ? "centang-pesan dibaca" : "centang-pesan";
-      tandaCentang = "<span class='" + kelasCentang + "'>âœ“âœ“</span>";
+      tandaCentang = "<span class='" + kelasCentang + "'>✓✓</span>";
     }
     metaBawah.innerHTML = ikonBintang + (item.waktu || "") + " " + tandaCentang;
     bubble.appendChild(metaBawah);
@@ -2116,7 +2116,7 @@ function kirimFotoKualitasAsli(dataGambarAsli, namaFileAsli, infoUkuranAsli) {
     var infoG = dataGrupSaya[kontakAktif] || {};
     var anggotaG = infoG.anggota ? Object.keys(infoG.anggota) : [];
     for (var i = 0; i < anggotaG.length; i++) {
-      kirimAntreanNotifKePenerima(anggotaG[i], infoG.nama || "Grup NgobrolYuk", namaSaya + ": ðŸ”’ Foto 1x Lihat (Kualitas Asli)", kontakAktif, "grup");
+      kirimAntreanNotifKePenerima(anggotaG[i], infoG.nama || "Grup NgobrolYuk", namaSaya + ": 🔒 Foto 1x Lihat (Kualitas Asli)", kontakAktif, "grup");
     }
   } else {
     var idRuang = buatIdRuang(nomorHpSaya, kontakAktif);
@@ -2128,7 +2128,7 @@ function kirimFotoKualitasAsli(dataGambarAsli, namaFileAsli, infoUkuranAsli) {
       nomor: nomorHpSaya
     });
     database.ref("chat_pribadi/" + idRuang).push(payloadFoto);
-    kirimAntreanNotifKePenerima(kontakAktif, namaSaya, "ðŸ”’ Foto 1x Lihat (Kualitas Asli)", nomorHpSaya, "pribadi");
+    kirimAntreanNotifKePenerima(kontakAktif, namaSaya, "🔒 Foto 1x Lihat (Kualitas Asli)", nomorHpSaya, "pribadi");
   }
 
   inputPesan.value = "";
@@ -2156,7 +2156,7 @@ inputFotoChat.addEventListener("change", function() {
   }
 
   var ukuranMb = (file.size / (1024 * 1024)).toFixed(2);
-  var infoUkuran = (ukuranMb >= 1 ? (ukuranMb + " MB") : (Math.round(file.size / 1024) + " KB")) + " â€¢ Kualitas Asli";
+  var infoUkuran = (ukuranMb >= 1 ? (ukuranMb + " MB") : (Math.round(file.size / 1024) + " KB")) + " • Kualitas Asli";
 
   var pembaca = new FileReader();
   pembaca.onload = function(e) {
@@ -2276,7 +2276,7 @@ function renderDaftarKontak() {
       }
     }
 
-    var cuplikan = (item.tipe === "grup") ? "Ketuk untuk chat grup" : (item.salingSimpan ? "Terdaftar â€¢ Saling simpan kontak" : "Ketuk untuk mulai chat");
+    var cuplikan = (item.tipe === "grup") ? "Ketuk untuk chat grup" : (item.salingSimpan ? "Terdaftar • Saling simpan kontak" : "Ketuk untuk mulai chat");
     var cuplikanHtml = cuplikan;
 
     if (modeFilter !== "kontak" && item.riwayat.length > 0) {
@@ -2284,22 +2284,22 @@ function renderDaftarKontak() {
       var isPesanSaya = terakhir.pengirimNomor === nomorHpSaya;
       var awalan = isPesanSaya ? "Anda: " : (item.tipe === "grup" && terakhir.pengirimNomor ? ambilNamaTampil(terakhir.pengirimNomor) + ": " : "");
       var waktu = terakhir.waktu ? " (" + terakhir.waktu + ")" : "";
-      var labelFoto = terakhir.sekaliLihat ? "ðŸ”’ Foto 1x Lihat" : (terakhir.gambar ? "ðŸ“· Foto" : "");
+      var labelFoto = terakhir.sekaliLihat ? "🔒 Foto 1x Lihat" : (terakhir.gambar ? "📷 Foto" : "");
       var isiCuplikan = terakhir.teks || labelFoto;
       if (labelFoto && terakhir.teks) {
-        isiCuplikan = labelFoto + " â€¢ " + terakhir.teks;
+        isiCuplikan = labelFoto + " • " + terakhir.teks;
       }
       cuplikan = awalan + isiCuplikan + waktu;
 
       var centangCuplikan = "";
       if (isPesanSaya && item.tipe === "pribadi" && !terakhir.sistem) {
         var kelasCentangKecil = terakhir.dibaca ? "centang-pesan dibaca" : "centang-pesan";
-        centangCuplikan = " <span class='" + kelasCentangKecil + "'>âœ“âœ“</span>";
+        centangCuplikan = " <span class='" + kelasCentangKecil + "'>✓✓</span>";
       }
       cuplikanHtml = cuplikan + centangCuplikan;
     } else if (modeFilter === "kontak") {
-      var bioSingkat = (semuaProfil[item.id] && semuaProfil[item.id].deskripsi) ? (" â€¢ " + semuaProfil[item.id].deskripsi) : "";
-      cuplikan = item.id + (item.salingSimpan ? " â€¢ Saling simpan" : "") + bioSingkat;
+      var bioSingkat = (semuaProfil[item.id] && semuaProfil[item.id].deskripsi) ? (" • " + semuaProfil[item.id].deskripsi) : "";
+      cuplikan = item.id + (item.salingSimpan ? " • Saling simpan" : "") + bioSingkat;
       cuplikanHtml = cuplikan;
     }
 
@@ -2336,7 +2336,7 @@ function renderDaftarKontak() {
       var btnFav = document.createElement("button");
       btnFav.type = "button";
       btnFav.className = "tombol-favorit" + (item.favorit ? " aktif" : "");
-      btnFav.textContent = item.favorit ? "â˜…" : "â˜†";
+      btnFav.textContent = item.favorit ? "★" : "☆";
       btnFav.title = item.favorit ? "Hapus dari Favorit" : "Tandai Favorit";
       (function(nomorFav) {
         btnFav.addEventListener("click", function(event) {
@@ -2409,7 +2409,7 @@ function dengarkanRuangChat(nomorLawan) {
         idPesanTerakhirNotif[idRuang] = terakhir.idPesan;
         if (terakhir.pengirimNomor !== nomorHpSaya && !daftarBlokirSaya[nomorLawan]) {
           if (!sedangMembukaChat(nomorLawan) || tipeObrolanAktif !== "pribadi" || document.hidden) {
-            var isiNotif = terakhir.teks || (terakhir.sekaliLihat ? "ðŸ”’ Foto 1x Lihat (Kualitas Asli)" : (terakhir.gambar ? "ðŸ“· Mengirim foto" : "Pesan baru"));
+            var isiNotif = terakhir.teks || (terakhir.sekaliLihat ? "🔒 Foto 1x Lihat (Kualitas Asli)" : (terakhir.gambar ? "📷 Mengirim foto" : "Pesan baru"));
             tampilkanNotifSistemDanMengambang(ambilNamaTampil(nomorLawan), isiNotif, ambilFotoTampil(nomorLawan), nomorLawan, "pribadi", false);
           }
         }
@@ -2460,7 +2460,7 @@ function dengarkanRuangGrup(idGrup) {
             var infoG = dataGrupSaya[idGrup] || {};
             var namaGrup = infoG.nama || "Grup NgobrolYuk";
             var namaPengirim = ambilNamaTampil(terakhir.pengirimNomor);
-            var isiNotif = namaPengirim + ": " + (terakhir.teks || (terakhir.sekaliLihat ? "ðŸ”’ Foto 1x Lihat (Kualitas Asli)" : (terakhir.gambar ? "ðŸ“· Mengirim foto" : "Pesan baru")));
+            var isiNotif = namaPengirim + ": " + (terakhir.teks || (terakhir.sekaliLihat ? "🔒 Foto 1x Lihat (Kualitas Asli)" : (terakhir.gambar ? "📷 Mengirim foto" : "Pesan baru")));
             tampilkanNotifSistemDanMengambang(namaGrup, isiNotif, ambilFotoGrupTampil(infoG), idGrup, "grup", false);
           }
         }
@@ -2654,7 +2654,7 @@ if (tombolGabungKodeGrup) {
 function renderModalInfoGrup() {
   if (tipeObrolanAktif !== "grup" || !kontakAktif) return;
   var infoGrup = dataGrupSaya[kontakAktif] || {};
-  judulModalGrup.textContent = "ðŸ‘¥ " + (infoGrup.nama || "Info Grup");
+  judulModalGrup.textContent = "👥 " + (infoGrup.nama || "Info Grup");
   fotoProfilGrupModal.src = ambilFotoGrupTampil(infoGrup);
   inputEditNamaGrup.value = infoGrup.nama || "";
   inputEditDeskripsiGrup.value = infoGrup.deskripsi || "";
@@ -2679,8 +2679,8 @@ function renderModalInfoGrup() {
     var noAnggota = daftarAnggota[i];
     var namaProfil = (semuaProfil[noAnggota] && semuaProfil[noAnggota].nama) || ambilNamaTampil(noAnggota);
     var labelPeran = "";
-    if (noAnggota === infoGrup.dibuatOleh) labelPeran += " â€¢ Pembuat Grup";
-    if (noAnggota === nomorHpSaya) labelPeran += " â€¢ Anda";
+    if (noAnggota === infoGrup.dibuatOleh) labelPeran += " • Pembuat Grup";
+    if (noAnggota === nomorHpSaya) labelPeran += " • Anda";
 
     var li = document.createElement("li");
     li.className = "item-modal-list";
@@ -2695,7 +2695,7 @@ function renderModalInfoGrup() {
 
 if (fotoProfilGrupModal) {
   fotoProfilGrupModal.addEventListener("click", function() {
-    bukaPratinjauFoto(this.src, "Foto Grup â€¢ " + (inputEditNamaGrup.value || "Grup"), false, "");
+    bukaPratinjauFoto(this.src, "Foto Grup • " + (inputEditNamaGrup.value || "Grup"), false, "");
   });
 }
 
@@ -2770,7 +2770,7 @@ if (tombolSimpanInfoGrup) {
 
     database.ref().update(updates).then(function() {
       statusInfoGrup.textContent = "Nama dan deskripsi grup berhasil disimpan!";
-      judulModalGrup.textContent = "ðŸ‘¥ " + namaBaru;
+      judulModalGrup.textContent = "👥 " + namaBaru;
       perbaruiHeaderObrolan();
       renderDaftarKontak();
     });
@@ -3180,7 +3180,7 @@ tombolSimpanNomor.addEventListener("click", function() {
 
   if (!validasiNomorIndonesia(nomorRapi)) {
     pesanKlaim.style.color = "#c62828";
-    pesanKlaim.textContent = "Nomor HP tidak valid. Gunakan awalan +628, 628, atau 08 (10â€“14 digit).";
+    pesanKlaim.textContent = "Nomor HP tidak valid. Gunakan awalan +628, 628, atau 08 (10–14 digit).";
     return;
   }
 
@@ -3308,11 +3308,9 @@ tombolSimpanProfil.addEventListener("click", function() {
 });
 
 function muatProfilSaya() {
-  var avatarHeader = document.querySelector("#avatar-header-saya");
   infoNomorSaya.textContent = "Nomor: " + nomorHpSaya;
   fotoProfilSementara = "";
   fotoProfilSaya.src = avatarDefault;
-  if (avatarHeader) avatarHeader.src = avatarDefault;
   inputNama.value = "";
   if (inputDeskripsiProfil) inputDeskripsiProfil.value = "";
 
@@ -3324,7 +3322,6 @@ function muatProfilSaya() {
       if (dataProfil.foto) {
         fotoProfilSementara = dataProfil.foto;
         fotoProfilSaya.src = dataProfil.foto;
-        if (avatarHeader) avatarHeader.src = dataProfil.foto;
       }
     }
   });
@@ -3674,29 +3671,29 @@ auth.onAuthStateChanged(function(user) {
     var adaUpdate = bandingkanVersi(VERSI_APLIKASI_SAAT_INI, info.versiTerbaru) === 1;
     if (adaUpdate) {
       if (tombolCekUpdate) {
-        tombolCekUpdate.textContent = "ðŸ”„ Update (Baru!)";
+        tombolCekUpdate.textContent = "🔄 Update (Baru!)";
         tombolCekUpdate.style.background = "#d97706";
         tombolCekUpdate.style.color = "#fff";
       }
       if (bannerUpdate) {
-        judulBannerUpdate.textContent = "ðŸš€ Update v" + info.versiTerbaru + " Tersedia!";
+        judulBannerUpdate.textContent = "🚀 Update v" + info.versiTerbaru + " Tersedia!";
         ketBannerUpdate.textContent = info.catatan || "Ketuk tombol di samping untuk memperbarui aplikasi.";
         bannerUpdate.style.display = "flex";
       }
       if (infoVersiTerbaru) infoVersiTerbaru.textContent = "Tersedia Versi Baru: v" + info.versiTerbaru;
       if (catatanRilisUpdate) catatanRilisUpdate.textContent = info.catatan || "Perbaikan performa dan fitur baru.";
       if (tombolMulaiUpdateModal) {
-        tombolMulaiUpdateModal.textContent = info.urlApk ? "â¬‡ï¸ Unduh & Instal APK v" + info.versiTerbaru : "ðŸ”„ Terapkan Update v" + info.versiTerbaru;
+        tombolMulaiUpdateModal.textContent = info.urlApk ? "⬇️ Unduh & Instal APK v" + info.versiTerbaru : "🔄 Terapkan Update v" + info.versiTerbaru;
         tombolMulaiUpdateModal.style.display = "block";
       }
     } else {
       if (tombolCekUpdate) {
-        tombolCekUpdate.textContent = "ðŸ”„ Update";
+        tombolCekUpdate.textContent = "🔄 Update";
         tombolCekUpdate.style.background = "";
         tombolCekUpdate.style.color = "";
       }
       if (bannerUpdate) bannerUpdate.style.display = "none";
-      if (infoVersiTerbaru) infoVersiTerbaru.textContent = "âœ… Aplikasi Anda sudah versi terbaru (v" + VERSI_APLIKASI_SAAT_INI + ")";
+      if (infoVersiTerbaru) infoVersiTerbaru.textContent = "✅ Aplikasi Anda sudah versi terbaru (v" + VERSI_APLIKASI_SAAT_INI + ")";
       if (catatanRilisUpdate) catatanRilisUpdate.textContent = info.catatan ? ("Catatan versi ini:\n" + info.catatan) : "";
       if (tombolMulaiUpdateModal) tombolMulaiUpdateModal.style.display = "none";
     }
@@ -3854,7 +3851,7 @@ auth.onAuthStateChanged(function(user) {
       ctx.drawImage(videoKameraChat, 0, 0, lebarAsli, tinggiAsli);
 
       var dataUrlAsli = kanvasKameraChat.toDataURL("image/jpeg", 0.92);
-      var infoDimensi = lebarAsli + "x" + tinggiAsli + " â€¢ Kamera Asli (Tanpa Crop)";
+      var infoDimensi = lebarAsli + "x" + tinggiAsli + " • Kamera Asli (Tanpa Crop)";
 
       matikanKameraChat();
       modalKameraChat.style.display = "none";
@@ -3919,7 +3916,7 @@ auth.onAuthStateChanged(function(user) {
       detikRekamVn = 0;
 
       if (timerVnEl) timerVnEl.textContent = "00:00";
-      if (teksBatalVn) teksBatalVn.textContent = "â—€ Geser kiri untuk batal";
+      if (teksBatalVn) teksBatalVn.textContent = "◀ Geser kiri untuk batal";
       tampilkanModeRekam(true);
 
       var mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -3948,7 +3945,7 @@ auth.onAuthStateChanged(function(user) {
           var pathKoleksi = (tipeObrolanAktif === "grup") ? ("chat_grup/" + idRuang) : ("chat_pribadi/" + idRuang);
           var namaSaya = inputNama.value.trim() || nomorHpSaya;
           var jam = ambilJamSekarang();
-          var teksLabel = "ðŸŽ¤ Pesan Suara (" + durasiFinal + ")";
+          var teksLabel = "🎤 Pesan Suara (" + durasiFinal + ")";
 
           var payloadVn = {
             pengirimNomor: nomorHpSaya,
@@ -4008,10 +4005,10 @@ auth.onAuthStateChanged(function(user) {
     btnVn.addEventListener("pointermove", function(e) {
       if (!sedangRekamVn) return;
       if (posisiAwalX - e.clientX > 70) {
-        if (teksBatalVn) teksBatalVn.textContent = "ðŸ—‘ï¸ Lepas untuk membatalkan";
+        if (teksBatalVn) teksBatalVn.textContent = "🗑️ Lepas untuk membatalkan";
         rekamDibatalkan = true;
       } else {
-        if (teksBatalVn) teksBatalVn.textContent = "â—€ Geser kiri untuk batal";
+        if (teksBatalVn) teksBatalVn.textContent = "◀ Geser kiri untuk batal";
         rekamDibatalkan = false;
       }
     });
@@ -4290,7 +4287,7 @@ auth.onAuthStateChanged(function(user) {
       });
 
       var namaSaya = inputNama.value.trim() || nomorHpSaya;
-      var labelCall = denganVideo ? "ðŸ“¹ Panggilan Video Masuk..." : "ðŸ“ž Panggilan Suara Masuk...";
+      var labelCall = denganVideo ? "📹 Panggilan Video Masuk..." : "📞 Panggilan Suara Masuk...";
       kirimAntreanNotifKePenerima(kontakAktif, namaSaya, labelCall, nomorHpSaya, "panggilan");
 
       bunyikanNadaCall(440, 2200, false);
@@ -4374,7 +4371,7 @@ auth.onAuthStateChanged(function(user) {
         if ("Notification" in window && Notification.permission === "granted") {
           try {
             var nCall = new Notification(namaPemanggil, {
-              body: modeVideoCall ? "ðŸ“¹ Panggilan Video Masuk di NgobrolYukk" : "ðŸ“ž Panggilan Suara Masuk di NgobrolYukk",
+              body: modeVideoCall ? "📹 Panggilan Video Masuk di NgobrolYukk" : "📞 Panggilan Suara Masuk di NgobrolYukk",
               icon: "icon-192.png",
               tag: "panggilan-masuk-wa",
               requireInteraction: true
@@ -4537,268 +4534,4 @@ auth.onAuthStateChanged(function(user) {
 
   if (btnAudioCall) btnAudioCall.addEventListener("click", function() { mulaiPanggilanKeluar(false); });
   if (btnVideoCall) btnVideoCall.addEventListener("click", function() { mulaiPanggilanKeluar(true); });
-})();
-
-// === KONTROL TAMPILAN AWAL WHATSAPP (MODAL PROFIL POJOK KANAN, MENU â‹®, & FAB +) ===
-(function() {
-  var btnBukaProfilSaya = document.querySelector("#tombol-buka-profil-saya");
-  var modalProfilSaya = document.querySelector("#modal-profil-saya");
-  var btnTutupProfilSaya = document.querySelector("#tombol-tutup-modal-profil-saya");
-  var avatarHeaderSaya = document.querySelector("#avatar-header-saya");
-  var fotoProfilInput = document.querySelector("#foto-profil-saya");
-
-  var btnMenuUtama = document.querySelector("#tombol-menu-utama-wa");
-  var dropdownMenuUtama = document.querySelector("#dropdown-menu-utama-wa");
-  var btnScanQrMenu = document.querySelector("#tombol-scan-qr-menu");
-  var btnScanQrAsli = document.querySelector("#tombol-scan-qr");
-
-  var btnFabTambah = document.querySelector("#tombol-fab-tambah-kontak");
-  var modalTambahKontak = document.querySelector("#modal-tambah-kontak");
-  var btnTutupTambahKontak = document.querySelector("#tombol-tutup-modal-tambah-kontak");
-  var btnTambahKontak = document.querySelector("#tombol-tambah");
-
-  if (btnBukaProfilSaya && modalProfilSaya) {
-    btnBukaProfilSaya.addEventListener("click", function() {
-      modalProfilSaya.style.display = "flex";
-    });
-  }
-  if (btnTutupProfilSaya && modalProfilSaya) {
-    btnTutupProfilSaya.addEventListener("click", function() {
-      modalProfilSaya.style.display = "none";
-      if (avatarHeaderSaya && fotoProfilInput && fotoProfilInput.src) {
-        avatarHeaderSaya.src = fotoProfilInput.src;
-      }
-    });
-  }
-
-  if (btnMenuUtama && dropdownMenuUtama) {
-    btnMenuUtama.addEventListener("click", function(e) {
-      e.stopPropagation();
-      dropdownMenuUtama.style.display = (dropdownMenuUtama.style.display === "flex") ? "none" : "flex";
-    });
-    document.addEventListener("click", function() {
-      dropdownMenuUtama.style.display = "none";
-    });
-  }
-
-  if (btnScanQrMenu && btnScanQrAsli) {
-    btnScanQrMenu.addEventListener("click", function() {
-      if (modalProfilSaya) modalProfilSaya.style.display = "none";
-      btnScanQrAsli.click();
-    });
-  }
-
-  if (btnFabTambah && modalTambahKontak) {
-    btnFabTambah.addEventListener("click", function() {
-      modalTambahKontak.style.display = "flex";
-    });
-  }
-  if (btnTutupTambahKontak && modalTambahKontak) {
-    btnTutupTambahKontak.addEventListener("click", function() {
-      modalTambahKontak.style.display = "none";
-    });
-  }
-  if (btnTambahKontak && modalTambahKontak) {
-    btnTambahKontak.addEventListener("click", function() {
-      setTimeout(function() {
-        modalTambahKontak.style.display = "none";
-      }, 150);
-    });
-  }
-})();
-
-// === MODUL ENKRIPSI END-TO-END (E2EE ECDH P-256 + AES-GCM) ===
-(function() {
-  if (!window.crypto || !window.crypto.subtle || typeof database === "undefined") return;
-
-  var kunciPrivatE2EE = null;
-  var kunciPublikJwkSaya = null;
-  var cacheSharedKey = {};
-  var cacheTeksTerdekripsi = JSON.parse(localStorage.getItem("ngobrolyuk_e2ee_cache") || "{}");
-
-  function simpanCacheLokal(cipher, plain) {
-    cacheTeksTerdekripsi[cipher] = plain;
-    try {
-      var keys = Object.keys(cacheTeksTerdekripsi);
-      if (keys.length > 300) delete cacheTeksTerdekripsi[keys[0]];
-      localStorage.setItem("ngobrolyuk_e2ee_cache", JSON.stringify(cacheTeksTerdekripsi));
-    } catch (e) {}
-  }
-
-  function bufKeBase64(buf) {
-    var bin = "";
-    var bytes = new Uint8Array(buf);
-    for (var i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
-
-  function base64KeBuf(b64) {
-    var bin = atob(b64);
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes.buffer;
-  }
-
-  async function siapkanKunciPerangkatE2EE(nomor) {
-    if (!nomor) return;
-    var keyStorage = "ngobrolyuk_e2ee_jwk_" + nomor;
-    var tersimpan = localStorage.getItem(keyStorage);
-    try {
-      if (tersimpan) {
-        var parsed = JSON.parse(tersimpan);
-        kunciPrivatE2EE = await crypto.subtle.importKey(
-          "jwk", parsed.priv, { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]
-        );
-        kunciPublikJwkSaya = parsed.pub;
-      } else {
-        var pair = await crypto.subtle.generateKey(
-          { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]
-        );
-        var privJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
-        var pubJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
-        localStorage.setItem(keyStorage, JSON.stringify({ priv: privJwk, pub: pubJwk }));
-        kunciPrivatE2EE = pair.privateKey;
-        kunciPublikJwkSaya = pubJwk;
-      }
-      database.ref("profil/" + nomor + "/kunciPublikE2EE").set(JSON.stringify(kunciPublikJwkSaya));
-    } catch (e) {}
-  }
-
-  async function ambilSharedKeyLawan(nomorLawan) {
-    if (!kunciPrivatE2EE || !nomorLawan) return null;
-    var snap = await database.ref("profil/" + nomorLawan + "/kunciPublikE2EE").once("value");
-    var pubStr = snap.val();
-    if (!pubStr) return null;
-    var cacheId = nomorLawan + "_" + pubStr.slice(-16);
-    if (cacheSharedKey[cacheId]) return cacheSharedKey[cacheId];
-    var pubKey = await crypto.subtle.importKey(
-      "jwk", JSON.parse(pubStr), { name: "ECDH", namedCurve: "P-256" }, false, []
-    );
-    var aesKey = await crypto.subtle.deriveKey(
-      { name: "ECDH", public: pubKey },
-      kunciPrivatE2EE,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"]
-    );
-    cacheSharedKey[cacheId] = aesKey;
-    return aesKey;
-  }
-
-  async function enkripsiTeksE2EE(nomorLawan, teksAsli) {
-    if (!teksAsli || teksAsli.indexOf("E2EEv1:") === 0) return teksAsli;
-    try {
-      var aesKey = await ambilSharedKeyLawan(nomorLawan);
-      if (!aesKey) return teksAsli;
-      var iv = crypto.getRandomValues(new Uint8Array(12));
-      var enc = new TextEncoder().encode(teksAsli);
-      var cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, enc);
-      var hasilCipher = "E2EEv1:" + bufKeBase64(iv) + ":" + bufKeBase64(cipher);
-      simpanCacheLokal(hasilCipher, teksAsli);
-      return hasilCipher;
-    } catch (e) {
-      return teksAsli;
-    }
-  }
-
-  async function dekripsiTeksE2EE(nomorLawan, teksCipher) {
-    if (!teksCipher || typeof teksCipher !== "string" || teksCipher.indexOf("E2EEv1:") !== 0) {
-      return teksCipher;
-    }
-    if (cacheTeksTerdekripsi[teksCipher]) return cacheTeksTerdekripsi[teksCipher];
-    try {
-      var bagian = teksCipher.split(":");
-      if (bagian.length !== 3) return "ðŸ”’ Pesan terenkripsi";
-      var aesKey = await ambilSharedKeyLawan(nomorLawan);
-      if (!aesKey) return "ðŸ”’ Pesan terenkripsi";
-      var plainBuf = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: new Uint8Array(base64KeBuf(bagian[1])) },
-        aesKey,
-        base64KeBuf(bagian[2])
-      );
-      var hasil = new TextDecoder().decode(plainBuf);
-      simpanCacheLokal(teksCipher, hasil);
-      return hasil;
-    } catch (e) {
-      return "ðŸ”’ Pesan terenkripsi";
-    }
-  }
-
-  var cekNomorInterval = setInterval(function() {
-    if (typeof nomorHpSaya !== "undefined" && nomorHpSaya) {
-      clearInterval(cekNomorInterval);
-      siapkanKunciPerangkatE2EE(nomorHpSaya);
-    }
-  }, 500);
-
-  // 1. Enkripsi saat kirim (push) & Dekripsi seketika saat membaca (.on) dari chat_pribadi/
-  var asliRef = database.ref.bind(database);
-  database.ref = function(path) {
-    var refObj = asliRef(path);
-    if (typeof path === "string" && path.indexOf("chat_pribadi/") === 0) {
-      var segmen = path.split("/");
-      var idRuang = segmen[1] || "";
-      var peserta = idRuang.split("_");
-
-      var asliPush = refObj.push.bind(refObj);
-      refObj.push = function(val, onComplete) {
-        if (val && typeof val.teks === "string" && !val.riwayatCall && typeof nomorHpSaya !== "undefined") {
-          var lawan = (peserta[0] === nomorHpSaya) ? peserta[1] : peserta[0];
-          if (lawan) {
-            var salinanPayload = Object.assign({}, val);
-            enkripsiTeksE2EE(lawan, salinanPayload.teks).then(function(teksTerenkripsi) {
-              salinanPayload.teks = teksTerenkripsi;
-              asliPush(salinanPayload, onComplete);
-            });
-            return;
-          }
-        }
-        return asliPush(val, onComplete);
-      };
-
-      var asliOn = refObj.on.bind(refObj);
-      refObj.on = function(eventType, callback, cancelCallback, context) {
-        if (eventType === "value" && typeof callback === "function") {
-          var bungkusCallback = function(snapshot) {
-            var dataVal = snapshot.val();
-            if (!dataVal || typeof dataVal !== "object" || typeof nomorHpSaya === "undefined") {
-              callback.call(context, snapshot);
-              return;
-            }
-            var lawan = (peserta[0] === nomorHpSaya) ? peserta[1] : peserta[0];
-            var janjiDekripsi = [];
-            Object.keys(dataVal).forEach(function(k) {
-              var msg = dataVal[k];
-              if (msg && typeof msg.teks === "string" && msg.teks.indexOf("E2EEv1:") === 0) {
-                if (cacheTeksTerdekripsi[msg.teks]) {
-                  msg.teks = cacheTeksTerdekripsi[msg.teks];
-                } else {
-                  janjiDekripsi.push(
-                    dekripsiTeksE2EE(lawan, msg.teks).then(function(teksAsli) {
-                      msg.teks = teksAsli;
-                    })
-                  );
-                }
-              }
-            });
-            var snapshotTerdekripsi = {
-              val: function() { return dataVal; },
-              key: snapshot.key,
-              exists: function() { return snapshot.exists(); }
-            };
-            if (janjiDekripsi.length === 0) {
-              callback.call(context, snapshotTerdekripsi);
-            } else {
-              Promise.all(janjiDekripsi).then(function() {
-                callback.call(context, snapshotTerdekripsi);
-              });
-            }
-          };
-          return asliOn(eventType, bungkusCallback, cancelCallback, context);
-        }
-        return asliOn(eventType, callback, cancelCallback, context);
-      };
-    }
-    return refObj;
-  };
 })();

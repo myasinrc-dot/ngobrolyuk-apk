@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -7,17 +7,21 @@
   <title>NgobrolYuk</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=25">
+  <!-- Konfigurasi PWA & Notifikasi iOS/Android -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#008069">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="NgobrolYukk">
+  <meta name="apple-mobile-web-app-title" content="Ngobrolyuk">
+  <link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body>
 
   <!-- POPUP PERMINTAAN IZIN NOTIFIKASI LANGSUNG (SEPERTI WHATSAPP ASLI) -->
   <div id="popup-izin-langsung" style="display: none;">
     <div class="kartu-izin-langsung">
-      <div class="ikon-izin-wa">ðŸ””</div>
+      <div class="ikon-izin-wa">🔔</div>
       <div class="teks-izin-wa">
         <strong>Izinkan Notifikasi NgobrolYuk</strong>
         <small id="ket-izin-langsung">Ketuk <b>Izinkan</b> agar pesan masuk langsung muncul di layar atas & layar kunci seperti WhatsApp.</small>
@@ -36,7 +40,7 @@
       <strong id="notif-judul">Pesan Baru</strong>
       <small id="notif-isi">Isi pesan masuk...</small>
     </div>
-    <button type="button" id="notif-tutup" title="Tutup">Ã—</button>
+    <button type="button" id="notif-tutup" title="Tutup">×</button>
   </div>
 
   <!-- HALAMAN 1: LOGIN GOOGLE & EMAIL -->
@@ -83,41 +87,46 @@
 
   <!-- BAGIAN 1: DAFTAR CHAT & PROFIL -->
   <div id="daftar-chat" style="display: none;">
-    <!-- HEADER UTAMA ALA WHATSAPP -->
-    <div id="header-utama-wa">
-      <h2>NgobrolYukk</h2>
-      <div class="aksi-header-utama-wa">
-        <button type="button" id="tombol-cek-update">ðŸ”„ Update</button>
-        <button type="button" id="tombol-buka-profil-saya" title="Profil Saya">
-          <img id="avatar-header-saya" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Profil">
-        </button>
-        <div style="position: relative;">
-          <button type="button" id="tombol-menu-utama-wa" title="Menu Lainnya">â‹®</button>
-          <div id="dropdown-menu-utama-wa" style="display: none;">
-            <button type="button" id="tombol-buka-pengaturan-notif">ðŸ”” Notif & Nada</button>
-            <button type="button" id="tombol-buka-blokir">ðŸš« Diblokir (0)</button>
-            <button type="button" id="tombol-keluar">ðŸšª Keluar Akun</button>
-          </div>
-        </div>
-      </div>
+    <h2>NgobrolYukk</h2>
+
+    <div id="baris-aksi-akun">
+      <button type="button" id="tombol-keluar">Keluar Akun</button>
+      <button type="button" id="tombol-buka-pengaturan-notif">🔔 Notif & Nada</button>
+      <button type="button" id="tombol-buka-blokir">🚫 Diblokir (0)</button>
+      <button type="button" id="tombol-cek-update">🔄 Update</button>
     </div>
 
     <!-- BANNER NOTIFIKASI UPDATE APLIKASI -->
-    <div id="banner-update-aplikasi" style="display: none; background: #e7f8f0; border: 1px solid #008069; border-radius: 10px; padding: 10px 12px; margin: 0 12px 10px 12px; align-items: center; justify-content: space-between; gap: 10px;">
+    <div id="banner-update-aplikasi" style="display: none; background: #e7f8f0; border: 1px solid #008069; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; align-items: center; justify-content: space-between; gap: 10px;">
       <div style="flex: 1;">
-        <strong id="judul-banner-update" style="color: #008069; font-size: 13px; display: block;">ðŸš€ Update Tersedia!</strong>
+        <strong id="judul-banner-update" style="color: #008069; font-size: 13px; display: block;">🚀 Update Tersedia!</strong>
         <small id="ket-banner-update" style="color: #3b4a54; font-size: 12px;">Versi baru NgobrolYukk sudah siap.</small>
       </div>
-      <button type="button" id="tombol-jalankan-update" style="background: #008069; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: bold; cursor: pointer;">Update Sekarang</button>
+      <button type="button" id="tombol-jalankan-update" style="background: #008069; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; font-weight: bold; cursor: pointer;">Update Sekarang</button>
     </div>
 
-    <!-- KOLOM CARI KAPSUL WHATSAPP -->
-    <div class="wadah-cari-wa">
-      <span class="ikon-cari-wa">ðŸ”</span>
-      <input type="text" placeholder="Cari chat atau kontak...">
+    <input type="text" placeholder="Cari chat atau kontak...">
+
+    <div id="kartu-profil">
+      <img id="foto-profil-saya" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Foto Profil" title="Ketuk untuk memperbesar foto profil">
+      <small id="info-nomor-saya"></small>
+      <input type="text" id="input-nama-profil" placeholder="Nama tampilanmu...">
+      <input type="text" id="input-deskripsi-profil" placeholder="Deskripsi / info suasana hati...">
+      <input type="file" id="input-foto-profil" accept="image/*">
+      <button id="tombol-simpan-profil">Simpan Profil</button>
+      <div class="baris-tombol-qr-saya">
+        <button type="button" id="tombol-qr-saya" class="tombol-sekunder">🪪 Kode QR Saya</button>
+        <button type="button" id="tombol-scan-qr" class="tombol-sekunder">📷 Scan QR Teman</button>
+      </div>
+      <small id="status-profil"></small>
     </div>
 
-    <!-- FILTER CHIP WHATSAPP -->
+    <div id="box-tambah-kontak">
+      <input type="text" id="kontak-baru" placeholder="Nomor HP (+628... / 08...) atau Link Kontak">
+      <input type="text" id="nama-kontak-baru" placeholder="Nama kontak (opsional)">
+      <button id="tombol-tambah">Simpan & Tambah Kontak</button>
+    </div>
+
     <div id="baris-filter">
       <button>Semua</button>
       <button>Belum dibaca</button>
@@ -139,49 +148,6 @@
     </div>
 
     <ul></ul>
-
-    <!-- TOMBOL MELAYANG TAMBAH KONTAK BARU (FAB WHATSAPP) -->
-    <button type="button" id="tombol-fab-tambah-kontak" title="Chat Baru / Tambah Kontak">+</button>
-  </div>
-
-  <!-- MODAL PROFIL SAYA (MUNCUL SAAT TOMBOL AVATAR POJOK KANAN ATAS DIKLIK) -->
-  <div id="modal-profil-saya" class="lapisan-modal" style="display: none;">
-    <div class="kotak-modal">
-      <div class="header-modal">
-        <h3>ðŸ‘¤ Profil Saya</h3>
-        <button type="button" id="tombol-tutup-modal-profil-saya" class="tombol-tutup-modal">Ã—</button>
-      </div>
-      <div id="kartu-profil">
-        <img id="foto-profil-saya" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Foto Profil" title="Ketuk untuk memperbesar foto profil">
-        <small id="info-nomor-saya"></small>
-        <input type="text" id="input-nama-profil" placeholder="Nama tampilanmu...">
-        <input type="text" id="input-deskripsi-profil" placeholder="Deskripsi / info suasana hati...">
-        <input type="file" id="input-foto-profil" accept="image/*">
-        <button id="tombol-simpan-profil">Simpan Profil</button>
-        <div class="baris-tombol-qr-saya">
-          <button type="button" id="tombol-qr-saya" class="tombol-sekunder">ðŸªª Kode QR Saya</button>
-          <button type="button" id="tombol-scan-qr" class="tombol-sekunder">ðŸ“· Scan QR Teman</button>
-        </div>
-        <small id="status-profil"></small>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL TAMBAH KONTAK BARU (MUNCUL SAAT TOMBOL + HIJAU DIKLIK) -->
-  <div id="modal-tambah-kontak" class="lapisan-modal" style="display: none;">
-    <div class="kotak-modal">
-      <div class="header-modal">
-        <h3>ðŸ’¬ Chat Baru / Tambah Kontak</h3>
-        <button type="button" id="tombol-tutup-modal-tambah-kontak" class="tombol-tutup-modal">Ã—</button>
-      </div>
-      <div id="box-tambah-kontak">
-        <input type="text" id="kontak-baru" placeholder="Nomor HP (+628... / 08...) atau Link Kontak">
-        <input type="text" id="nama-kontak-baru" placeholder="Nama kontak (opsional)">
-        <button id="tombol-tambah">Simpan & Tambah Kontak</button>
-        <div class="pemisah-auth"><span>atau pindai barcode</span></div>
-        <button type="button" id="tombol-scan-qr-menu" class="tombol-sekunder" style="width: 100%;">ðŸ“· Scan QR Teman</button>
-      </div>
-    </div>
   </div>
 
   <hr>
@@ -190,7 +156,7 @@
   <div id="ruang-obrolan" style="display: none;">
     <!-- HEADER NORMAL WHATSAPP -->
     <div id="header-obrolan">
-      <button type="button" id="tombol-kembali" title="Kembali">â†</button>
+      <button type="button" id="tombol-kembali" title="Kembali">←</button>
       <img id="foto-lawan" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="Foto Kontak" title="Ketuk untuk memperbesar foto profil">
       <div id="info-header-klik" style="cursor: pointer; flex: 1; overflow: hidden;">
         <h3>Pilih Kontak</h3>
@@ -205,14 +171,14 @@
         </button>
       </div>
       <div style="position: relative;">
-        <button type="button" id="tombol-menu-chat-wa" title="Opsi Lainnya">â‹®</button>
+        <button type="button" id="tombol-menu-chat-wa" title="Opsi Lainnya">⋮</button>
         <div id="dropdown-menu-chat-wa" style="display: none;">
-          <button type="button" id="tombol-lihat-profil-kontak" style="display: none;">ðŸ‘¤ Lihat Profil</button>
-          <button type="button" id="tombol-info-grup" style="display: none;">ðŸ‘¥ Info & Anggota Grup</button>
-          <button type="button" id="tombol-lihat-pesan-bintang">â­ Pesan Berbintang</button>
-          <button type="button" id="tombol-blokir-kontak" style="display: none;">ðŸš« Blokir</button>
-          <button type="button" id="tombol-hapus">ðŸ—‘ï¸ Bersihkan Chat</button>
-          <button type="button" id="tombol-hapus-ruang">âŒ Hapus Ruang</button>
+          <button type="button" id="tombol-lihat-profil-kontak" style="display: none;">👤 Lihat Profil</button>
+          <button type="button" id="tombol-info-grup" style="display: none;">👥 Info & Anggota Grup</button>
+          <button type="button" id="tombol-lihat-pesan-bintang">⭐ Pesan Berbintang</button>
+          <button type="button" id="tombol-blokir-kontak" style="display: none;">🚫 Blokir</button>
+          <button type="button" id="tombol-hapus">🗑️ Bersihkan Chat</button>
+          <button type="button" id="tombol-hapus-ruang">❌ Hapus Ruang</button>
         </div>
       </div>
     </div>
@@ -220,7 +186,7 @@
     <!-- HEADER AKSI SAAT CHAT DITEKAN LAMA (PERSIS GAMBAR 4 WHATSAPP) -->
     <div id="header-aksi-pesan" style="display: none;">
       <div class="kiri-aksi-pesan">
-        <button type="button" id="tombol-batal-pilih-pesan" title="Batal">â†</button>
+        <button type="button" id="tombol-batal-pilih-pesan" title="Batal">←</button>
         <span id="jumlah-pesan-terpilih">1</span>
       </div>
       <div class="kanan-aksi-pesan">
@@ -264,7 +230,7 @@
         <strong id="balas-nama-pengirim">Anda</strong>
         <small id="balas-cuplikan-teks">Isi pesan yang dibalas...</small>
       </div>
-      <button type="button" id="tombol-batal-balas" title="Batal balas">Ã—</button>
+      <button type="button" id="tombol-batal-balas" title="Batal balas">×</button>
     </div>
 
     <!-- BARIS KETIK KAPSUL WHATSAPP + TOMBOL BULAT HIJAU -->
@@ -272,8 +238,8 @@
       <input type="file" id="input-foto-chat" accept="image/*" style="display: none;">
       <div class="kapsul-input-wa">
         <div id="indikator-rekam-vn" style="display: none;">
-          <span style="color: #d32f2f; font-weight: bold;">ðŸ”´ <span id="timer-rekam-vn">00:00</span></span>
-          <span id="teks-geser-batal-vn" style="color: #667781;">â—€ Geser kiri untuk batal</span>
+          <span style="color: #d32f2f; font-weight: bold;">🔴 <span id="timer-rekam-vn">00:00</span></span>
+          <span id="teks-geser-batal-vn" style="color: #667781;">◀ Geser kiri untuk batal</span>
         </div>
         <input type="text" id="input-pesan" placeholder="Ketik pesan">
         <button type="button" id="tombol-pilih-foto" class="ikon-dalam-kapsul" title="Lampirkan Foto Galeri (1x Lihat)">
@@ -296,8 +262,8 @@
   <div id="modal-pengaturan-notif" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>ðŸ”” Notifikasi Pop-up & Nada Dering</h3>
-        <button type="button" id="tombol-tutup-modal-notif" class="tombol-tutup-modal">Ã—</button>
+        <h3>🔔 Notifikasi Pop-up & Nada Dering</h3>
+        <button type="button" id="tombol-tutup-modal-notif" class="tombol-tutup-modal">×</button>
       </div>
       <p class="keterangan-modal">Izinkan notifikasi pop-up sistem agar pesan masuk selalu muncul di layar atas & layar kunci pada Android, iOS, Windows, maupun Linux.</p>
 
@@ -306,7 +272,7 @@
         <small id="status-izin-notif-teks" style="color: #008069;">Memeriksa izin...</small>
         <div class="baris-salin-link">
           <button type="button" id="tombol-minta-izin-notif">Izinkan Notif Pop-up</button>
-          <button type="button" id="tombol-tes-notif-popup" class="tombol-sekunder">ðŸ§ª Tes Pop-up</button>
+          <button type="button" id="tombol-tes-notif-popup" class="tombol-sekunder">🧪 Tes Pop-up</button>
         </div>
       </div>
 
@@ -321,7 +287,7 @@
           <option value="pulse">6. Ketukan Cepat (Tegas)</option>
           <option value="hening">7. Hening / Bisu</option>
         </select>
-        <button type="button" id="tombol-tes-nada" class="tombol-sekunder">â–¶ï¸ Dengarkan Nada Dering</button>
+        <button type="button" id="tombol-tes-nada" class="tombol-sekunder">▶️ Dengarkan Nada Dering</button>
       </div>
     </div>
   </div>
@@ -330,8 +296,8 @@
   <div id="modal-qr-saya" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal" style="text-align: center;">
       <div class="header-modal">
-        <h3>ðŸªª Kartu QR Kontak Saya</h3>
-        <button type="button" id="tombol-tutup-modal-qr-saya" class="tombol-tutup-modal">Ã—</button>
+        <h3>🪪 Kartu QR Kontak Saya</h3>
+        <button type="button" id="tombol-tutup-modal-qr-saya" class="tombol-tutup-modal">×</button>
       </div>
       <div class="kartu-qris-box">
         <strong id="qr-saya-nama" style="font-size: 16px; color: #008069;">Nama Saya</strong>
@@ -351,15 +317,15 @@
   <div id="modal-scan-qr" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>ðŸ“· Pindai Barcode QR Teman</h3>
-        <button type="button" id="tombol-tutup-modal-scan" class="tombol-tutup-modal">Ã—</button>
+        <h3>📷 Pindai Barcode QR Teman</h3>
+        <button type="button" id="tombol-tutup-modal-scan" class="tombol-tutup-modal">×</button>
       </div>
       <p class="keterangan-modal">Arahkan kamera ke kode QR profil teman atau unggah gambar/screenshot QR dari galeri.</p>
       <div class="wadah-video-qr">
         <video id="video-scanner-qr" playsinline muted></video>
         <canvas id="kanvas-scanner-qr" style="display: none;"></canvas>
       </div>
-      <button type="button" id="tombol-pilih-gambar-qr" class="tombol-sekunder">ðŸ–¼ï¸ Pilih Gambar QR dari Galeri</button>
+      <button type="button" id="tombol-pilih-gambar-qr" class="tombol-sekunder">🖼️ Pilih Gambar QR dari Galeri</button>
       <input type="file" id="input-gambar-qr" accept="image/*" style="display: none;">
       <small id="status-scan-qr" style="color: #008069; text-align: center;"></small>
     </div>
@@ -369,8 +335,8 @@
   <div id="modal-profil-teman" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>ðŸ‘¤ Profil Kontak</h3>
-        <button type="button" id="tombol-tutup-modal-profil-teman" class="tombol-tutup-modal">Ã—</button>
+        <h3>👤 Profil Kontak</h3>
+        <button type="button" id="tombol-tutup-modal-profil-teman" class="tombol-tutup-modal">×</button>
       </div>
 
       <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;">
@@ -394,7 +360,7 @@
         <div id="wadah-qr-teman" class="wadah-kanvas-qr"></div>
       </div>
 
-      <button type="button" id="tombol-bagikan-kontak-teman">ðŸ“¤ Bagikan Kontak ke Obrolan</button>
+      <button type="button" id="tombol-bagikan-kontak-teman">📤 Bagikan Kontak ke Obrolan</button>
 
       <!-- PILIH OBROLAN TUJUAN UNTUK BAGIKAN KONTAK -->
       <div id="box-pilih-tujuan-bagikan" class="bagian-modal" style="display: none;">
@@ -408,8 +374,8 @@
   <div id="modal-blokir" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>ðŸš« Daftar Kontak Diblokir</h3>
-        <button type="button" id="tombol-tutup-modal-blokir" class="tombol-tutup-modal">Ã—</button>
+        <h3>🚫 Daftar Kontak Diblokir</h3>
+        <button type="button" id="tombol-tutup-modal-blokir" class="tombol-tutup-modal">×</button>
       </div>
       <p class="keterangan-modal">Kontak yang diblokir tidak dapat mengirim pesan kepada Anda. Ketuk <strong>Unblock</strong> untuk memulihkan obrolan.</p>
       <ul id="daftar-kontak-diblokir"></ul>
@@ -421,13 +387,13 @@
     <div class="kotak-modal">
       <div class="header-modal">
         <h3 id="judul-modal-grup">Info & Anggota Grup</h3>
-        <button type="button" id="tombol-tutup-modal-grup" class="tombol-tutup-modal">Ã—</button>
+        <button type="button" id="tombol-tutup-modal-grup" class="tombol-tutup-modal">×</button>
       </div>
 
       <div class="bagian-modal" style="align-items: center; text-align: center;">
         <img id="foto-profil-grup-modal" src="" alt="Foto Grup" title="Ketuk untuk memperbesar foto grup">
         <input type="file" id="input-foto-grup" accept="image/*" style="display: none;">
-        <button type="button" id="tombol-ganti-foto-grup" class="tombol-sekunder" style="font-size: 12px; padding: 6px 12px;">ðŸ“· Ganti Foto Profil Grup</button>
+        <button type="button" id="tombol-ganti-foto-grup" class="tombol-sekunder" style="font-size: 12px; padding: 6px 12px;">📷 Ganti Foto Profil Grup</button>
       </div>
 
       <div class="bagian-modal">
@@ -469,8 +435,8 @@
     <div id="bar-atas-pratinjau">
       <span id="judul-pratinjau-foto">Pratinjau Foto</span>
       <div class="aksi-pratinjau-foto">
-        <a id="tombol-download-foto" href="#" download="NgobrolYuk-Foto-Asli.jpg" style="display: none;">â¬‡ï¸ Download Asli</a>
-        <button type="button" id="tombol-tutup-pratinjau-foto">âœ• Tutup</button>
+        <a id="tombol-download-foto" href="#" download="NgobrolYuk-Foto-Asli.jpg" style="display: none;">⬇️ Download Asli</a>
+        <button type="button" id="tombol-tutup-pratinjau-foto">✕ Tutup</button>
       </div>
     </div>
     <img id="gambar-penuh" src="" alt="Pratinjau Foto">
@@ -480,8 +446,8 @@
   <div id="modal-teruskan-pesan" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>â†ªï¸ Teruskan ke...</h3>
-        <button type="button" id="tombol-tutup-modal-teruskan" class="tombol-tutup-modal">Ã—</button>
+        <h3>↪️ Teruskan ke...</h3>
+        <button type="button" id="tombol-tutup-modal-teruskan" class="tombol-tutup-modal">×</button>
       </div>
       <p id="cuplikan-pesan-diteruskan" class="keterangan-modal"></p>
       <ul id="daftar-tujuan-teruskan"></ul>
@@ -492,8 +458,8 @@
   <div id="modal-pesan-bintang" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>â­ Pesan Berbintang</h3>
-        <button type="button" id="tombol-tutup-modal-bintang" class="tombol-tutup-modal">Ã—</button>
+        <h3>⭐ Pesan Berbintang</h3>
+        <button type="button" id="tombol-tutup-modal-bintang" class="tombol-tutup-modal">×</button>
       </div>
       <ul id="daftar-pesan-bintang"></ul>
     </div>
@@ -503,15 +469,15 @@
   <div id="modal-update-aplikasi" class="lapisan-modal" style="display: none;">
     <div class="kotak-modal">
       <div class="header-modal">
-        <h3>ðŸš€ Pembaruan NgobrolYukk</h3>
-        <button type="button" id="tombol-tutup-modal-update" class="tombol-tutup-modal">Ã—</button>
+        <h3>🚀 Pembaruan NgobrolYukk</h3>
+        <button type="button" id="tombol-tutup-modal-update" class="tombol-tutup-modal">×</button>
       </div>
       <p id="status-versi-sekarang" class="keterangan-modal">Versi terpasang: <strong>1.0.0</strong></p>
       <div class="bagian-modal">
         <strong id="info-versi-terbaru" style="color: #008069;">Memeriksa versi terbaru...</strong>
         <small id="catatan-rilis-update" style="color: #54656f; white-space: pre-line;"></small>
       </div>
-      <button type="button" id="tombol-mulai-update-modal" style="width: 100%; display: none;">â¬‡ï¸ Unduh & Update Sekarang</button>
+      <button type="button" id="tombol-mulai-update-modal" style="width: 100%; display: none;">⬇️ Unduh & Update Sekarang</button>
     </div>
   </div>
 
@@ -519,16 +485,16 @@
   <div id="modal-kamera-chat" class="lapisan-modal" style="display: none; background: #000; padding: 0;">
     <div style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; background: #000;">
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; color: #fff; background: rgba(0,0,0,0.6);">
-        <strong>ðŸ“¸ Kamera NgobrolYukk (Asli Tanpa Crop)</strong>
-        <button type="button" id="tombol-tutup-kamera-chat" class="tombol-tutup-modal">Ã—</button>
+        <strong>📸 Kamera NgobrolYukk (Asli Tanpa Crop)</strong>
+        <button type="button" id="tombol-tutup-kamera-chat" class="tombol-tutup-modal">×</button>
       </div>
       <div style="flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden;">
         <video id="video-kamera-chat" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: contain;"></video>
         <canvas id="kanvas-kamera-chat" style="display: none;"></canvas>
       </div>
       <div style="display: flex; justify-content: space-around; align-items: center; padding: 18px; background: rgba(0,0,0,0.75);">
-        <button type="button" id="tombol-balik-kamera-chat" class="tombol-sekunder">ðŸ”„ Putar Kamera</button>
-        <button type="button" id="tombol-jepret-kamera-chat" style="background: #25d366; color: #fff; padding: 14px 26px; font-size: 16px;">âšª Ambil Foto</button>
+        <button type="button" id="tombol-balik-kamera-chat" class="tombol-sekunder">🔄 Putar Kamera</button>
+        <button type="button" id="tombol-jepret-kamera-chat" style="background: #25d366; color: #fff; padding: 14px 26px; font-size: 16px;">⚪ Ambil Foto</button>
       </div>
     </div>
   </div>
@@ -603,62 +569,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="script.js?v=38"></script>
+  <script src="script.js?v=29"></script>
   <script>
-    (function() {
-      var sedangReload = false;
-
-      function paksaHapusCacheDanReload(versiBaru) {
-        if (sedangReload) return;
-        sedangReload = true;
-        var selesaiBersih = Promise.resolve();
-        if ("caches" in window) {
-          selesaiBersih = caches.keys().then(function(keys) {
-            return Promise.all(keys.map(function(k) { return caches.delete(k); }));
-          });
-        }
-        selesaiBersih.finally(function() {
-          var urlBaru = window.location.origin + window.location.pathname + "?v=" + versiBaru + "&t=" + Date.now();
-          window.location.replace(urlBaru);
-        });
-      }
-
-      function cekPembaruanOtomatis() {
-        if (sedangReload || !navigator.onLine) return;
-        fetch("/index.html?nocache=" + Date.now(), {
-          cache: "no-store",
-          headers: {
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-            "Pragma": "no-cache"
-          }
-        })
-          .then(function(res) { return res.text(); })
-          .then(function(htmlBaru) {
-            var cocok = htmlBaru.match(/script\.js\?v=([0-9]+)/);
-            var skripSekarang = document.querySelector('script[src*="script.js?v="]');
-            var cocokLama = skripSekarang ? skripSekarang.src.match(/script\.js\?v=([0-9]+)/) : null;
-            if (cocok && cocokLama && cocok[1] !== cocokLama[1]) {
-              paksaHapusCacheDanReload(cocok[1]);
-            }
-          })
-          .catch(function() {});
-      }
-
-      document.addEventListener("visibilitychange", function() {
-        if (document.visibilityState === "visible") cekPembaruanOtomatis();
-      });
-      window.addEventListener("focus", cekPembaruanOtomatis);
-      setTimeout(cekPembaruanOtomatis, 1000);
-
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.addEventListener("controllerchange", function() {
-          paksaHapusCacheDanReload("sw" + Date.now());
-        });
-        navigator.serviceWorker.register("sw.js?v=38", { updateViaCache: "none" }).then(function(reg) {
-          reg.update();
-        });
-      }
-    })();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
   </script>
 </body>
 </html>
