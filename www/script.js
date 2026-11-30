@@ -614,6 +614,7 @@ function bukaObrolanDariTarget(targetId, targetTipe) {
   perbaruiBannerKontakAsing();
   tampilkanPesan();
   renderDaftarKontak();
+  setTimeout(function() { var k = document.querySelector('#pesan-input, #input-pesan, .area-input-chat input[type=text], .area-input-chat textarea'); if (k && !k.disabled) { k.focus(); } }, 180);
 }
 
 if (notifMengambang) {
@@ -705,7 +706,13 @@ function tandaiSudahDibaca(idTarget, tipe) {
     return;
   }
   var idRuang = (tipe === "grup") ? idTarget : buatIdRuang(nomorHpSaya, idTarget);
-  localStorage.setItem("terakhirDibaca_" + nomorHpSaya + "_" + idRuang, Date.now());
+  var d = pesanPerRuang[idRuang] || [];
+  var wMaks = Date.now();
+  for (var i = 0; i < d.length; i++) {
+    if ((d[i].timestamp || 0) > wMaks) { wMaks = d[i].timestamp; }
+    if (d[i].pengirimNomor !== nomorHpSaya) { d[i].dibaca = true; }
+  }
+  localStorage.setItem("terakhirDibaca_" + nomorHpSaya + "_" + idRuang, wMaks + 1000);
 }
 
 function tandaiPesanTerbacaDiServer(nomorLawan) {
@@ -729,7 +736,7 @@ function hitungBelumDibaca(idRuang) {
   var jumlah = 0;
   for (var i = 0; i < riwayat.length; i++) {
     var waktuPesan = riwayat[i].timestamp || 0;
-    if (riwayat[i].pengirimNomor !== nomorHpSaya && waktuPesan > terakhirDibaca) {
+    if (riwayat[i].pengirimNomor !== nomorHpSaya && !riwayat[i].dibaca && waktuPesan > terakhirDibaca) {
       jumlah++;
     }
   }
@@ -2158,11 +2165,29 @@ inputFotoChat.addEventListener("change", function() {
   var ukuranMb = (file.size / (1024 * 1024)).toFixed(2);
   var infoUkuran = (ukuranMb >= 1 ? (ukuranMb + " MB") : (Math.round(file.size / 1024) + " KB")) + " • Kualitas Asli";
 
-  var pembaca = new FileReader();
-  pembaca.onload = function(e) {
-    kirimFotoKualitasAsli(e.target.result, file.name, infoUkuran);
+  var uObj = URL.createObjectURL(file);
+  var imgT = new Image();
+  imgT.onload = function() {
+    try {
+      var maks = 1280, w = imgT.width, h = imgT.height;
+      if (w > maks || h > maks) {
+        if (w > h) { h = Math.round((h * maks) / w); w = maks; }
+        else { w = Math.round((w * maks) / h); h = maks; }
+      }
+      var k = document.createElement("canvas");
+      k.width = w; k.height = h;
+      k.getContext("2d").drawImage(imgT, 0, 0, w, h);
+      var dK = k.toDataURL("image/jpeg", 0.78);
+      k.width = 0; k.height = 0;
+      URL.revokeObjectURL(uObj);
+      kirimFotoKualitasAsli(dK, file.name, infoUkuran);
+    } catch (err) {
+      URL.revokeObjectURL(uObj);
+      alert("Memori perangkat penuh saat memproses foto.");
+    }
   };
-  pembaca.readAsDataURL(file);
+  imgT.onerror = function() { URL.revokeObjectURL(uObj); alert("Gagal memuat foto."); };
+  imgT.src = uObj;
   this.value = "";
 });
 
@@ -2387,7 +2412,7 @@ function dengarkanRuangChat(nomorLawan) {
   }
   listenerRuangAktif[idRuang] = true;
 
-  database.ref("chat_pribadi/" + idRuang).on("value", function(snapshot) {
+  database.ref("chat_pribadi/" + idRuang).limitToLast(80).on("value", function(snapshot) {
     var dataPesan = snapshot.val();
     var daftarBaru = [];
     if (dataPesan) {
@@ -2435,7 +2460,7 @@ function dengarkanRuangGrup(idGrup) {
   }
   listenerRuangAktif[idGrup] = true;
 
-  database.ref("chat_grup/" + idGrup).on("value", function(snapshot) {
+  database.ref("chat_grup/" + idGrup).limitToLast(80).on("value", function(snapshot) {
     var dataPesan = snapshot.val();
     var daftarBaru = [];
     if (dataPesan) {
