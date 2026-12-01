@@ -185,10 +185,10 @@ messaging.onBackgroundMessage(function(payload) {
   if (!adalahPanggilan && penerima && targetId) {
     var urutMute = [penerima, targetId].sort();
     var idRuangPribadi = urutMute[0] + "_" + urutMute[1];
-    return fetch(DB_URL + "/mute_user/" + encodeURIComponent(penerima) + ".json")
+    return fetch(DB_URL + "/kontak_user/" + encodeURIComponent(penerima) + "/" + encodeURIComponent(targetId) + "/dibisukan.json")
       .then(function(r) { return r.json(); })
       .then(function(muteData) {
-        var diMute = muteData && (muteData[targetId] || muteData[idRuangPribadi]);
+        var diMute = Boolean(muteData);
         if (diMute) {
           return Promise.resolve();
         }

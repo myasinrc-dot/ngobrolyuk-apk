@@ -569,10 +569,8 @@ function kirimAntreanNotifKePenerima(nomorTujuan, judul, isi, targetId, targetTi
 
   var adalahPanggilan = String(isi || "").indexOf("Panggilan Suara Masuk") !== -1 || String(isi || "").indexOf("Panggilan Video Masuk") !== -1;
   var cekMuteServer = (!adalahPanggilan && typeof database !== "undefined")
-    ? database.ref("mute_user/" + nomorTujuan).once("value").then(function(snap) {
-        var m = snap.val() || {};
-        var idR = (typeof buatIdRuang === "function") ? buatIdRuang(nomorTujuan, targetId) : "";
-        return Boolean(m[targetId] || (idR && m[idR]));
+    ? database.ref("kontak_user/" + nomorTujuan + "/" + targetId + "/dibisukan").once("value").then(function(snap) {
+        return Boolean(snap.val());
       }).catch(function() { return false; })
     : Promise.resolve(false);
 
@@ -5078,7 +5076,21 @@ auth.onAuthStateChanged(function(user) {
   function sinkronMuteKeFirebase() {
     if (typeof nomorHpSaya === "undefined" || !nomorHpSaya || typeof database === "undefined") return;
     var mMap = bacaJson(KEY_MUTE_CHAT, {});
-    database.ref("mute_user/" + nomorHpSaya).set(mMap).catch(function() {});
+    var keys = Object.keys(mMap);
+    if (typeof daftarNomorKontak !== "undefined") {
+      for (var i = 0; i < daftarNomorKontak.length; i++) {
+        var no = daftarNomorKontak[i];
+        var idR = (typeof buatIdRuang === "function") ? buatIdRuang(nomorHpSaya, no) : no;
+        var aktifMute = Boolean(mMap[no] || mMap[idR]);
+        database.ref("kontak_user/" + nomorHpSaya + "/" + no).update({ dibisukan: aktifMute ? true : null }).catch(function() {});
+      }
+    }
+    for (var k = 0; k < keys.length; k++) {
+      var keyId = keys[k];
+      if (mMap[keyId]) {
+        database.ref("kontak_user/" + nomorHpSaya + "/" + keyId).update({ dibisukan: true }).catch(function() {});
+      }
+    }
   }
 
   function daftarkanBackgroundSyncJadwal() {
@@ -5400,7 +5412,7 @@ auth.onAuthStateChanged(function(user) {
           var sisa = bacaJson(KEY_JADWAL, []).filter(function(z) { return z.id !== idJ; });
           simpanJson(KEY_JADWAL, sisa);
           if (typeof nomorHpSaya !== "undefined" && nomorHpSaya && typeof database !== "undefined") {
-            database.ref("jadwal_pesan/" + nomorHpSaya + "/" + idJ).remove().catch(function() {});
+            database.ref("kontak_user/" + nomorHpSaya + "/__jadwal_antrean/" + idJ).remove().catch(function() {});
           }
           renderAntreanJadwal();
           perbaruiBannerTahap2(ambilIdRuangSekarang());
@@ -5481,7 +5493,7 @@ auth.onAuthStateChanged(function(user) {
     simpanJson(KEY_JADWAL, list);
 
     if (typeof nomorHpSaya !== "undefined" && nomorHpSaya && typeof database !== "undefined") {
-      database.ref("jadwal_pesan/" + nomorHpSaya + "/" + itemBaru.id).set(itemBaru).catch(function() {});
+      database.ref("kontak_user/" + nomorHpSaya + "/__jadwal_antrean/" + itemBaru.id).set(itemBaru).catch(function() {});
     }
     daftarkanBackgroundSyncJadwal();
 
@@ -5638,7 +5650,7 @@ auth.onAuthStateChanged(function(user) {
             kirimAntreanNotifKePenerima(it.kontakTarget, namaSayaStr, it.teks, nomorHpSaya, "pribadi");
           }
         }
-        database.ref("jadwal_pesan/" + nomorHpSaya + "/" + it.id).remove().catch(function() {});
+        database.ref("kontak_user/" + nomorHpSaya + "/__jadwal_antrean/" + it.id).remove().catch(function() {});
       } else {
         sisa.push(it);
       }
