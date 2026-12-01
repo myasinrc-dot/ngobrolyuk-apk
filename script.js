@@ -567,8 +567,19 @@ function kirimAntreanNotifKePenerima(nomorTujuan, judul, isi, targetId, targetTi
   if (!nomorTujuan || nomorTujuan === nomorHpSaya) return;
   if (!CLOUDFLARE_WORKER_URL || CLOUDFLARE_WORKER_URL.indexOf("NAMA-SUBDOMAIN-ANDA") !== -1) return;
 
-  var namaPenerima = ambilNamaTampil(nomorTujuan);
-  fetch(CLOUDFLARE_WORKER_URL, {
+  var adalahPanggilan = String(isi || "").indexOf("Panggilan Suara Masuk") !== -1 || String(isi || "").indexOf("Panggilan Video Masuk") !== -1;
+  var cekMuteServer = (!adalahPanggilan && typeof database !== "undefined")
+    ? database.ref("mute_user/" + nomorTujuan).once("value").then(function(snap) {
+        var m = snap.val() || {};
+        var idR = (typeof buatIdRuang === "function") ? buatIdRuang(nomorTujuan, targetId) : "";
+        return Boolean(m[targetId] || (idR && m[idR]));
+      }).catch(function() { return false; })
+    : Promise.resolve(false);
+
+  cekMuteServer.then(function(sedangDiMute) {
+    if (sedangDiMute) return;
+    var namaPenerima = ambilNamaTampil(nomorTujuan);
+    fetch(CLOUDFLARE_WORKER_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -580,6 +591,7 @@ function kirimAntreanNotifKePenerima(nomorTujuan, judul, isi, targetId, targetTi
       namaPenerima: namaPenerima
     })
   }).catch(function() {});
+  });
 }
 
 if ("serviceWorker" in navigator) {

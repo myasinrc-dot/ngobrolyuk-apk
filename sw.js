@@ -27,7 +27,7 @@ self.addEventListener("activate", function(event) {
     caches.keys().then(function(namaCacheList) {
       return Promise.all(
         namaCacheList.map(function(namaCache) {
-          return caches.delete(namaCache);
+          if (namaCache === "ngobrolyuk-meta-v1") return Promise.resolve(); return caches.delete(namaCache);
         })
       );
     }).then(function() {
@@ -59,10 +59,30 @@ self.addEventListener("fetch", function(event) {
   );
 });
 
+function simpanNomorPersistenSw(no) {
+  if (!no) return Promise.resolve();
+  nomorAktifSw = no;
+  return caches.open("ngobrolyuk-meta-v1").then(function(c) {
+    return c.put("/__nomor_aktif__", new Response(String(no)));
+  }).catch(function() {});
+}
+
+function bacaNomorPersistenSw() {
+  if (nomorAktifSw) return Promise.resolve(nomorAktifSw);
+  return caches.open("ngobrolyuk-meta-v1").then(function(c) {
+    return c.match("/__nomor_aktif__");
+  }).then(function(res) {
+    return res ? res.text() : "";
+  }).then(function(txt) {
+    if (txt) nomorAktifSw = txt.trim();
+    return nomorAktifSw;
+  }).catch(function() { return ""; });
+}
+
 self.addEventListener("message", function(event) {
   var data = event.data || {};
   if (data.jenis === "set_nomor_sw" && data.nomor) {
-    nomorAktifSw = data.nomor;
+    simpanNomorPersistenSw(data.nomor);
   }
   if (data.jenis === "hentikan_dering_sw") {
     hentikanLoopDeringSw();
@@ -154,7 +174,8 @@ self.addEventListener("periodicsync", function(event) {
 
 messaging.onBackgroundMessage(function(payload) {
   var data = (payload && payload.data) ? payload.data : {};
-  var penerima = data.nomorPenerima || nomorAktifSw;
+  return bacaNomorPersistenSw().then(function(noTersimpan) {
+    var penerima = data.nomorPenerima || noTersimpan || nomorAktifSw;
   var targetId = data.targetId || "";
   var isiPesan = data.isi || "Pesan baru masuk";
   var adalahPanggilan = isiPesan.indexOf("Panggilan Suara Masuk") !== -1 || isiPesan.indexOf("Panggilan Video Masuk") !== -1;
@@ -192,13 +213,14 @@ messaging.onBackgroundMessage(function(payload) {
       });
   }
 
-  return tampilkanPopUpHeadsUp({
-    judul: data.judul || "NgobrolYuk",
-    isi: isiPesan,
-    targetId: targetId,
-    targetTipe: data.targetTipe || "pribadi",
-    nomorPenerima: penerima,
-    namaPenerima: data.namaPenerima || penerima
+      return tampilkanPopUpHeadsUp({
+      judul: data.judul || "NgobrolYuk",
+      isi: isiPesan,
+      targetId: targetId,
+      targetTipe: data.targetTipe || "pribadi",
+      nomorPenerima: penerima,
+      namaPenerima: data.namaPenerima || penerima
+    });
   });
 });
 
