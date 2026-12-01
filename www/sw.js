@@ -188,7 +188,7 @@ messaging.onBackgroundMessage(function(payload) {
     return fetch(DB_URL + "/kontak_user/" + encodeURIComponent(penerima) + "/" + encodeURIComponent(targetId) + "/dibisukan.json")
       .then(function(r) { return r.json(); })
       .then(function(muteData) {
-        var diMute = Boolean(muteData);
+        var diMute = (muteData === true || muteData === "true");
         if (diMute) {
           return Promise.resolve();
         }

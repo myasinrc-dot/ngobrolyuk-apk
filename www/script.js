@@ -516,7 +516,9 @@ function tampilkanNotifSistemDanMengambang(judul, isi, fotoSrc, targetId, target
   if (!paksaSistem && typeof window.__apakahTargetDiMute === "function" && window.__apakahTargetDiMute(targetId, targetTipe)) {
     return;
   }
+  if (typeof bukaKunciAudio === "function") bukaKunciAudio();
   putarNadaDering();
+  if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
 
   notifJudul.textContent = judul;
   notifIsi.textContent = isi;
@@ -5076,19 +5078,16 @@ auth.onAuthStateChanged(function(user) {
   function sinkronMuteKeFirebase() {
     if (typeof nomorHpSaya === "undefined" || !nomorHpSaya || typeof database === "undefined") return;
     var mMap = bacaJson(KEY_MUTE_CHAT, {});
-    var keys = Object.keys(mMap);
     if (typeof daftarNomorKontak !== "undefined") {
       for (var i = 0; i < daftarNomorKontak.length; i++) {
         var no = daftarNomorKontak[i];
         var idR = (typeof buatIdRuang === "function") ? buatIdRuang(nomorHpSaya, no) : no;
         var aktifMute = Boolean(mMap[no] || mMap[idR]);
-        database.ref("kontak_user/" + nomorHpSaya + "/" + no).update({ dibisukan: aktifMute ? true : null }).catch(function() {});
-      }
-    }
-    for (var k = 0; k < keys.length; k++) {
-      var keyId = keys[k];
-      if (mMap[keyId]) {
-        database.ref("kontak_user/" + nomorHpSaya + "/" + keyId).update({ dibisukan: true }).catch(function() {});
+        if (aktifMute) {
+          database.ref("kontak_user/" + nomorHpSaya + "/" + no + "/dibisukan").set(true).catch(function() {});
+        } else {
+          database.ref("kontak_user/" + nomorHpSaya + "/" + no + "/dibisukan").remove().catch(function() {});
+        }
       }
     }
   }
@@ -5584,9 +5583,22 @@ auth.onAuthStateChanged(function(user) {
     if (t.closest("#tombol-toggle-mute-chat")) {
       if (!targetManajemenId) return;
       var mMap = bacaJson(KEY_MUTE_CHAT, {});
-      if (mMap[targetManajemenId]) delete mMap[targetManajemenId];
-      else mMap[targetManajemenId] = true;
+      var statusBaruMute = !mMap[targetManajemenId];
+      if (statusBaruMute) mMap[targetManajemenId] = true;
+      else delete mMap[targetManajemenId];
       simpanJson(KEY_MUTE_CHAT, mMap);
+      if (typeof nomorHpSaya !== "undefined" && nomorHpSaya && typeof database !== "undefined") {
+        var nomorTargetM = targetManajemenId;
+        if (targetManajemenId.indexOf("_") !== -1) {
+          var bag = targetManajemenId.split("_");
+          nomorTargetM = (bag[0] === nomorHpSaya) ? bag[1] : bag[0];
+        }
+        if (statusBaruMute) {
+          database.ref("kontak_user/" + nomorHpSaya + "/" + nomorTargetM + "/dibisukan").set(true).catch(function() {});
+        } else {
+          database.ref("kontak_user/" + nomorHpSaya + "/" + nomorTargetM + "/dibisukan").remove().catch(function() {});
+        }
+      }
       sinkronMuteKeFirebase();
       tutupModalPaksa("modal-manajemen-obrolan", false);
       if (typeof renderDaftarKontak === "function") renderDaftarKontak();
