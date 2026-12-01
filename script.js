@@ -518,7 +518,27 @@ function tampilkanNotifSistemDanMengambang(judul, isi, fotoSrc, targetId, target
   }
   if (typeof bukaKunciAudio === "function") bukaKunciAudio();
   putarNadaDering();
-  if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
+  if (navigator.vibrate) { try { navigator.vibrate([250, 100, 250]); } catch (e) {} }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready.then(function(reg) {
+      if (reg && reg.showNotification) {
+        reg.showNotification(judul || "NgobrolYuk", {
+          body: isi || "Pesan baru",
+          icon: "icon-192.png",
+          tag: "ngobrolyuk-getar-fg",
+          renotify: true,
+          silent: false,
+          vibrate: [250, 100, 250]
+        }).then(function() {
+          setTimeout(function() {
+            reg.getNotifications({ tag: "ngobrolyuk-getar-fg" }).then(function(ns) {
+              ns.forEach(function(n) { n.close(); });
+            });
+          }, 400);
+        }).catch(function() {});
+      }
+    }).catch(function() {});
+  }
 
   notifJudul.textContent = judul;
   notifIsi.textContent = isi;
@@ -2568,8 +2588,13 @@ function dengarkanRuangGrup(idGrup) {
         idPesanTerakhirNotif[idGrup] = terakhir.idPesan;
         if (terakhir.pengirimNomor !== nomorHpSaya && !terakhir.sistem) {
           if (!dataGrupSaya[idGrup] && nomorHpSaya) {
+            var arsipG2 = JSON.parse(localStorage.getItem("arsipGrupDihapus_" + nomorHpSaya) || "{}");
             var cacheG = JSON.parse(localStorage.getItem("cacheMetaGrup_" + nomorHpSaya) || "{}");
-            var metaPulih = cacheG[idGrup];
+            var metaPulih = arsipG2[idGrup] || cacheG[idGrup];
+            if (arsipG2[idGrup]) {
+              delete arsipG2[idGrup];
+              localStorage.setItem("arsipGrupDihapus_" + nomorHpSaya, JSON.stringify(arsipG2));
+            }
             if (metaPulih && metaPulih.nama) {
               dataGrupSaya[idGrup] = metaPulih;
               database.ref("grup_user/" + nomorHpSaya + "/" + idGrup).set(metaPulih);
@@ -3083,6 +3108,11 @@ tombolHapusRuang.addEventListener("click", function() {
   localStorage.setItem("hapusChat_" + nomorHpSaya + "_" + idRuang, Date.now());
 
   if (tipeObrolanAktif === "grup") {
+    if (nomorHpSaya && dataGrupSaya[kontakAktif]) {
+      var arsipG = JSON.parse(localStorage.getItem("arsipGrupDihapus_" + nomorHpSaya) || "{}");
+      arsipG[kontakAktif] = dataGrupSaya[kontakAktif];
+      localStorage.setItem("arsipGrupDihapus_" + nomorHpSaya, JSON.stringify(arsipG));
+    }
     database.ref("grup_user/" + nomorHpSaya + "/" + kontakAktif).remove();
   } else {
     database.ref("kontak_user/" + nomorHpSaya + "/" + kontakAktif).remove();
@@ -3530,7 +3560,9 @@ function mulaiSinkronisasiData() {
       cacheGrupLokal[kunciG[cg]] = dataGrupSaya[kunciG[cg]];
     }
     localStorage.setItem("cacheMetaGrup_" + nomorHpSaya, JSON.stringify(cacheGrupLokal));
-    var daftarIdGrup = Object.keys(dataGrupSaya);
+    var arsipGrupLokal = JSON.parse(localStorage.getItem("arsipGrupDihapus_" + nomorHpSaya) || "{}");
+    var semuaIdGrupPantau = Object.assign({}, arsipGrupLokal, dataGrupSaya);
+    var daftarIdGrup = Object.keys(semuaIdGrupPantau);
     for (var j = 0; j < daftarIdGrup.length; j++) {
       dengarkanRuangGrup(daftarIdGrup[j]);
     }
@@ -5690,4 +5722,67 @@ auth.onAuthStateChanged(function(user) {
     }
     cekDanKirimJadwalJatuhTempo();
   }, 500);
+})();
+
+// ============================================================================
+// MODUL TAMBAHAN v=63: PEMICU SCHEDULER SAAT KELUAR & INFO VERSI WEB DI MODAL UPDATE
+// ============================================================================
+(function() {
+  var VERSI_WEB_SAAT_INI = "v63";
+
+  function picuSchedulerCloudflare() {
+    try {
+      var rawJ = localStorage.getItem("ngobrolyuk_jadwal_pesan_v1");
+      var arrJ = rawJ ? JSON.parse(rawJ) : [];
+      if (arrJ && arrJ.length > 0) {
+        fetch("https://ngobrolyukk-scheduler.myasinrc.workers.dev", { mode: "no-cors", keepalive: true }).catch(function() {});
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) picuSchedulerCloudflare();
+  });
+  window.addEventListener("pagehide", picuSchedulerCloudflare);
+
+  function sisipkanInfoVersiWebKeModalUpdate() {
+    var modalAll = document.querySelectorAll("div");
+    for (var i = 0; i < modalAll.length; i++) {
+      var el = modalAll[i];
+      if (el.innerText && el.innerText.indexOf("Pembaruan NgobrolYukk") !== -1 && el.innerText.indexOf("Versi aplikasi Anda saat ini") !== -1) {
+        if (document.getElementById("box-versi-halaman-web")) return;
+        var box = document.createElement("div");
+        box.id = "box-versi-halaman-web";
+        box.style.cssText = "margin-top:12px;padding:10px 12px;background:#f0f2f5;border-radius:10px;border:1px solid #d1d7db;display:flex;justify-content:space-between;align-items:center;gap:8px;";
+        box.innerHTML = "<div style='font-size:12px;color:#111b21;'><div>Versi halaman web: <strong>" + VERSI_WEB_SAAT_INI + "</strong></div><small style='color:#667781;'>Sinkron otomatis dari server</small></div>";
+        var btnWeb = document.createElement("button");
+        btnWeb.type = "button";
+        btnWeb.textContent = "Update Web";
+        btnWeb.style.cssText = "border:none;background:#008069;color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;";
+        btnWeb.addEventListener("click", function() {
+          btnWeb.textContent = "Memuat...";
+          var hapusCache = ("caches" in window)
+            ? caches.keys().then(function(ks) {
+                return Promise.all(ks.map(function(k) { return k === "ngobrolyuk-meta-v1" ? Promise.resolve() : caches.delete(k); }));
+              })
+            : Promise.resolve();
+          hapusCache.then(function() {
+            var urlBaru = window.location.origin + window.location.pathname + "?web_v=" + Date.now();
+            window.location.replace(urlBaru);
+          });
+        });
+        box.appendChild(btnWeb);
+        var targetCard = el.querySelector("div") || el;
+        targetCard.appendChild(box);
+        break;
+      }
+    }
+  }
+
+  document.addEventListener("click", function(ev) {
+    if (ev.target && ev.target.closest && ev.target.closest("#tombol-cek-update, [id*='update']")) {
+      setTimeout(sisipkanInfoVersiWebKeModalUpdate, 120);
+    }
+  });
+  setInterval(sisipkanInfoVersiWebKeModalUpdate, 1000);
 })();
